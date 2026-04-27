@@ -90,9 +90,9 @@ apiClient.interceptors.response.use(
         );
 
         const newAccessToken =
+          refreshRes.data?.access_token ||
           refreshRes.data?.data?.access_token ||
-          refreshRes.data?.data ||
-          refreshRes.data?.access_token;
+          refreshRes.data?.data;
 
         if (!newAccessToken) {
           throw new Error("Failed to refresh token - no access token received");
@@ -103,7 +103,7 @@ apiClient.interceptors.response.use(
           withCredentials: true,
         });
 
-        const user = meRes.data?.data;
+        const user = meRes.data?.data || meRes.data;
 
         const { hydrate } = useAuthStore.getState();
 

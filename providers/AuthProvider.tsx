@@ -15,7 +15,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (hasSessionFlag) {
         try {
           const response = await apiClient.get("/users/me");
-          const user = response.data?.data;
+          // Backend returns user directly in response.data
+          const user = response.data?.data || response.data;
           hydrate(user, null, null);
         } catch (error) {
           console.error("Auth hydration failed:", error);

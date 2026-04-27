@@ -78,7 +78,8 @@ const SignIn: React.FC = () => {
       });
 
       const responseData = response?.data;
-      const { user, access_token, refresh_token } = responseData?.data;
+      // The backend returns user and access_token directly, not nested in data
+      const { user, access_token, refresh_token } = responseData as any;
       hydrate(user, access_token, refresh_token);
       setAuthCookies(Boolean(access_token && user));
       toast.success(extractSuccessMessage(response));
@@ -159,6 +160,7 @@ const SignIn: React.FC = () => {
             <form
               onSubmit={form.handleSubmit(handleSubmitForm)}
               className="flex w-full flex-col gap-6 mt-6"
+              suppressHydrationWarning
             >
               <CustomInputField
                 name="email"

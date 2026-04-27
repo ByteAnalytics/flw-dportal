@@ -141,10 +141,11 @@ const ActivityLogs = () => {
 
   const { data: teamsData } = useTeams();
 
-  const stats = statsData?.data;
-  const activities = activitiesData?.data?.data ?? [];
-  const totalPages = activitiesData?.data?.pages ?? 1;
-  const currentPage = activitiesData?.data?.page ?? 1;
+  const stats = (statsData as any)?.data || statsData;
+  const data = (activitiesData as any)?.data || activitiesData;
+  const activities = data?.data ?? [];
+  const totalPages = data?.pages ?? 1;
+  const currentPage = data?.page ?? 1;
 
   const teamFilterOptions = [
     { label: "All Teams", value: "" },

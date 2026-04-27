@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -33,8 +33,11 @@ const ProcessSheet: React.FC<ProcessSheetProps> = ({
   const queryClient = useQueryClient();
   const { data: teamsData } = useTeams();
 
-  const teamOptions =
-    teamsData?.data.map((t) => ({ label: t.name, value: t.id })) ?? [];
+  const teamOptions = useMemo(() => {
+    const teams = (teamsData as any)?.data || teamsData;
+    const teamsList = Array.isArray(teams) ? teams : [];
+    return teamsList.map((t: any) => ({ label: t.name, value: t.id }));
+  }, [teamsData]);
 
   const form = useForm<ProcessFormData>({
     resolver: zodResolver(ProcessFormSchema),

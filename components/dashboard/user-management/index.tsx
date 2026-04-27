@@ -79,13 +79,15 @@ const UserManagement = () => {
 
   const { data: teamsData } = useTeams();
 
-  const teamFilterOptions = useMemo(
-    () => [
+  const teamFilterOptions = useMemo(() => {
+    const teams = (teamsData as any)?.data || teamsData;
+    const teamsList = Array.isArray(teams) ? teams : [];
+
+    return [
       { label: "All Teams", value: "" },
-      ...(teamsData?.data.map((t) => ({ label: t.name, value: t.id })) ?? []),
-    ],
-    [teamsData],
-  );
+      ...teamsList.map((t: any) => ({ label: t.name, value: t.id })),
+    ];
+  }, [teamsData]);
 
   const teamDropdownItems: DropdownItem[] = teamFilterOptions.map((o) => ({
     label: o.label,
@@ -103,8 +105,11 @@ const UserManagement = () => {
   }, []);
 
   const rows = useMemo(() => {
-    const validUsers = (data?.data ?? []).filter(
-      (u): u is UserWithTeams => !!u,
+    const responseData = (data as any)?.data || data;
+    const usersList = Array.isArray(responseData) ? responseData : [];
+    
+    const validUsers = usersList.filter(
+      (u: any): u is UserWithTeams => !!u,
     );
 
     return validUsers.map((user) => ({
@@ -216,7 +221,7 @@ const UserManagement = () => {
         />
       </div>
 
-      {!isLoading && !data?.data?.length ? (
+      {!isLoading && !((data as any)?.data?.length || (Array.isArray(data) && data.length)) ? (
         <EmptyState
           message="No users found"
           actionLabel="Onboard Your First User"

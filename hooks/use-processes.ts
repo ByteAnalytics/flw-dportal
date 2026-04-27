@@ -58,13 +58,15 @@ export const useProcessManagement = (
 
   const processes = data?.data ?? [];
 
-  const teamFilterOptions = useMemo(
-    () => [
+  const teamFilterOptions = useMemo(() => {
+    const teams = (teamsData as any)?.data || teamsData;
+    const teamsList = Array.isArray(teams) ? teams : [];
+
+    return [
       { label: "All Teams", value: "" },
-      ...(teamsData?.data.map((t) => ({ label: t.name, value: t.id })) ?? []),
-    ],
-    [teamsData],
-  );
+      ...teamsList.map((t: any) => ({ label: t.name, value: t.id })),
+    ];
+  }, [teamsData]);
 
   const hasActiveFilters = withRunFlow
     ? !!search || selectedCategory !== "all" || selectedStatus !== "all"
