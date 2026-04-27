@@ -1,12 +1,18 @@
 import { setCookie, getCookie, deleteCookie } from "cookies-next";
 
-export function setAuthCookies(isLoggedIn: boolean) {
+export function setAuthCookies(isLoggedIn: boolean, accessToken?: string) {
   setCookie("auth_session_flag", isLoggedIn, {
-    // maxAge: sevenDays,
     path: "/",
     sameSite: "lax",
     secure: false,
   });
+  if (accessToken) {
+    setCookie("access_token", accessToken, {
+      path: "/",
+      sameSite: "lax",
+      secure: false,
+    });
+  }
 }
 
 export function clearAuthCookies() {

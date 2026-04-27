@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useAuthStore } from "@/stores/auth-store";
 import apiClient from "@/api/client";
-import { getAuthSessionFlag } from "@/api/cookie-auth";
+import { getAuthSessionFlag, getCookie } from "cookies-next";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { hydrate, isHydrated } = useAuthStore();
@@ -11,13 +11,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     async function initAuth() {
       const hasSessionFlag = getAuthSessionFlag();
+      const accessToken = getCookie("access_token");
 
-      if (hasSessionFlag) {
+      if (hasSessionFlag && accessToken) {
         try {
           const response = await apiClient.get("/users/me");
-          // Backend returns user directly in response.data
           const user = response.data?.data || response.data;
-          hydrate(user, null, null);
+          hydrate(user, accessToken, null);
         } catch (error) {
           console.error("Auth hydration failed:", error);
           hydrate(null, null, null);

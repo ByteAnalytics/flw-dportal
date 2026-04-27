@@ -81,7 +81,7 @@ const SignIn: React.FC = () => {
       // The backend returns user and access_token directly, not nested in data
       const { user, access_token, refresh_token } = responseData as any;
       hydrate(user, access_token, refresh_token);
-      setAuthCookies(Boolean(access_token && user));
+      setAuthCookies(Boolean(access_token && user), access_token);
       toast.success(extractSuccessMessage(response));
       router.push("/dashboard");
     } catch (err: any) {
