@@ -147,10 +147,14 @@ const ActivityLogs = () => {
   const totalPages = data?.pages ?? 1;
   const currentPage = data?.page ?? 1;
 
-  const teamFilterOptions = [
-    { label: "All Teams", value: "" },
-    ...(teamsData?.data.map((t) => ({ label: t.name, value: t.id })) ?? []),
-  ];
+  const teamFilterOptions = useMemo(() => {
+    const teams = (teamsData as any)?.data || teamsData;
+    const teamsList = Array.isArray(teams) ? teams : [];
+    return [
+      { label: "All Teams", value: "" },
+      ...teamsList.map((t: any) => ({ label: t.name, value: t.id })),
+    ];
+  }, [teamsData]);
 
   const teamDropdownItems: DropdownItem[] = teamFilterOptions.map((o) => ({
     label: o.label,

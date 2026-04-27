@@ -90,8 +90,8 @@ const ProcessManagement = () => {
   ];
 
   const rows = useMemo(() => {
-    if (!data?.data) return [];
-    return data.data.map((process) => ({
+    const processes = (data as any)?.data || (Array.isArray(data) ? data : []);
+    return processes.map((process: any) => ({
       name: (
         <div>
           <p className="text-[13px] font-[600] text-[#111827]">
