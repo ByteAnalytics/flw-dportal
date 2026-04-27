@@ -102,6 +102,8 @@ const RenderField = <T extends FieldValues>({
         <InputWrapper className={className}>
           <input
             {...field}
+            id={field.name}
+            autoComplete="on"
             disabled={disabled}
             placeholder={placeholder}
             className="w-full h-full bg-transparent text-[#171717] dark:text-white text-[12px] placeholder:text-[#A3A3A3] dark:placeholder:text-neutral-400 placeholder:font-light outline-none"
@@ -115,6 +117,8 @@ const RenderField = <T extends FieldValues>({
         <InputWrapper className={className}>
           <input
             {...field}
+            id={field.name}
+            autoComplete="email"
             type="email"
             disabled={disabled}
             placeholder={placeholder}
@@ -129,6 +133,8 @@ const RenderField = <T extends FieldValues>({
         <InputWrapper className={className}>
           <input
             {...field}
+            id={field.name}
+            autoComplete="current-password"
             type={isPasswordVisible ? "text" : "password"}
             disabled={disabled}
             placeholder={placeholder}
@@ -149,6 +155,8 @@ const RenderField = <T extends FieldValues>({
         <InputWrapper className={className}>
           <input
             {...field}
+            id={field.name}
+            autoComplete="tel"
             type="tel"
             disabled={disabled}
             placeholder={placeholder}
@@ -302,7 +310,10 @@ const CustomFormField = <T extends FieldValues>(props: CustomProps<T>) => {
   return (
     <div className="flex flex-col gap-y-2">
       {fieldType !== FormFieldType.CHECKBOX && label && (
-        <label className="text-sm capitalize font-[500] text-InfraSoftBlack dark:text-white">
+        <label
+          htmlFor={name}
+          className="text-sm capitalize font-[500] text-InfraSoftBlack dark:text-white"
+        >
           {label}
         </label>
       )}

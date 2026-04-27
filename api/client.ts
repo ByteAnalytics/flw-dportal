@@ -16,7 +16,7 @@ const API_BASE = apiBaseUrl;
 const apiClient = axios.create({
   baseURL: API_BASE,
   timeout: 60000,
-  // withCredentials: true,
+  withCredentials: true,
 });
 
 let isRefreshing = false;
