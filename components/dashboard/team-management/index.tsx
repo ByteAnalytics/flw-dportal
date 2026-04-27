@@ -14,7 +14,7 @@ const Teams = () => {
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   const { data, isLoading } = useTeams();
-  const teams = data?.data ?? [];
+  const teams = (data as any)?.data || (Array.isArray(data) ? data : []);
 
   return (
     <div>
