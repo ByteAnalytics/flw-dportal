@@ -225,6 +225,7 @@ const RenderField = <T extends FieldValues>({
       return (
         <textarea
           {...field}
+          id={field.name}
           disabled={disabled}
           placeholder={placeholder}
           className="w-full px-3 py-2 text-[12px] min-h-[9rem] border border-[#f5f5f5] md:border-[#e5e5e5] dark:border-neutral-800 rounded-lg bg-white dark:bg-transparent overflow-y-auto resize-none text-[#404040] dark:text-white placeholder:text-[#a3a3a3] dark:placeholder:text-neutral-400 placeholder:font-normal outline-none"

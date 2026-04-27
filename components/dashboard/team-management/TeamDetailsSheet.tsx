@@ -39,9 +39,9 @@ const TeamDetailsSheet: React.FC<TeamDetailsSheetProps> = ({
   const processes: Process[] = (team as any)?.processes ?? [];
   const users: UserWithTeams[] = (team as any)?.users ?? [];
 
-  const handleOnMemeberUpdate = () => {
-    refetch();
-    queryClient.invalidateQueries({ queryKey: ["teams"] });
+  const handleOnMemberUpdate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["teams", teamId] });
+    await refetch();
   };
   return (
     <>
@@ -59,8 +59,8 @@ const TeamDetailsSheet: React.FC<TeamDetailsSheetProps> = ({
               processes={processes}
               members={users}
               teamId={teamId}
-              onProcessUpdated={handleOnMemeberUpdate}
-              onMemberUpdated={handleOnMemeberUpdate}
+              onProcessUpdated={handleOnMemberUpdate}
+              onMemberUpdated={handleOnMemberUpdate}
             />
             <TeamDetailsFooter
               onClose={onClose}

@@ -38,7 +38,7 @@ const TeamDetailsMembersTab: React.FC<MembersTabProps> = ({
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   const modal = useAssignModal({
-    invalidateKeys: [["teams", teamId]],
+    invalidateKeys: [["teams", teamId], ["teams"]],
     onSuccess: onMemberUpdated,
     successMessage: "User added to team successfully",
     errorMessage: "Failed to add user to team",
@@ -49,10 +49,10 @@ const TeamDetailsMembersTab: React.FC<MembersTabProps> = ({
   const addUserToTeam = useAddUserToTeam(teamId, modal.selectedId);
   const removeUserFromTeam = useRemoveUserFromTeam(teamId, removingId ?? "");
 
-  const availableUsers =
-    usersData?.data?.filter(
-      (user) => !members.some((member) => member.id === user.id),
-    ) ?? [];
+  const rawUsers = (usersData as any)?.data || (Array.isArray(usersData) ? usersData : []);
+  const availableUsers = rawUsers.filter(
+    (user: any) => !members.some((member) => member.id === user.id),
+  );
 
   const userOptions = availableUsers.map((user) => ({
     value: user.id,
