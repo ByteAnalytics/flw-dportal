@@ -11,7 +11,7 @@ export const useTeamById = (id: string) =>
   useGet<SingleTeamResponse>(["teams", id], `/teams/${id}/`);
 
 export const useCreateTeam = () =>
-  usePost<ApiResponse<null>, TeamFormData>("/teams/", ["teams"]);
+  usePost<ApiResponse<null>, TeamFormData>("/teams", ["teams"]);
 
 export const useUpdateTeam = (id: string) =>
   usePut<ApiResponse<null>, TeamFormData>(`/teams/${id}`, ["teams", id]);
