@@ -1,28 +1,49 @@
 "use client";
 
 import { useEffect } from "react";
-import { useAuthStore } from "@/stores/auth-store";
 import apiClient from "@/api/client";
-import { getAuthSessionFlag, getCookie } from "cookies-next";
+import {
+  getAccessTokenCookie,
+  getAuthSessionFlag,
+  getRefreshTokenCookie,
+} from "@/api/cookie-auth";
+import { useAuthStore } from "@/stores/auth-store";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { hydrate, isHydrated } = useAuthStore();
+  const { hydrate, isHydrated, setAccessToken, setRefreshToken } =
+    useAuthStore();
 
   useEffect(() => {
     async function initAuth() {
       const hasSessionFlag = getAuthSessionFlag();
-      const accessToken = getCookie("access_token");
+      const accessToken = getAccessTokenCookie();
+      const refreshToken = getRefreshTokenCookie();
 
-      if (hasSessionFlag && accessToken) {
-        try {
-          const response = await apiClient.get("/users/me");
-          const user = response.data?.data || response.data;
-          hydrate(user, accessToken, null);
-        } catch (error) {
-          console.error("Auth hydration failed:", error);
-          hydrate(null, null, null);
-        }
-      } else {
+      if (!hasSessionFlag) {
+        hydrate(null, null, null);
+        return;
+      }
+
+      if (accessToken) {
+        setAccessToken(accessToken);
+      }
+
+      if (refreshToken) {
+        setRefreshToken(refreshToken);
+      }
+
+      try {
+        const response = await apiClient.get("/users/me");
+        const user = response.data?.data || response.data;
+        const currentAuth = useAuthStore.getState();
+
+        hydrate(
+          user,
+          currentAuth.accessToken ?? accessToken,
+          currentAuth.refreshToken ?? refreshToken,
+        );
+      } catch (error) {
+        console.error("Auth hydration failed:", error);
         hydrate(null, null, null);
       }
     }
@@ -30,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isHydrated) {
       initAuth();
     }
-  }, [hydrate, isHydrated]);
+  }, [hydrate, isHydrated, setAccessToken, setRefreshToken]);
 
   return <>{children}</>;
 }

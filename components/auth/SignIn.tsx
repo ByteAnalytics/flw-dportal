@@ -8,17 +8,17 @@ import { useRouter } from "next/navigation";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Navigation, Autoplay } from "swiper/modules";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Brand, FlwLogo } from "../shared/Brand";
+import { Brand } from "../shared/Brand";
 import { Form } from "../ui/form";
 import CustomInputField from "../ui/custom-input-field";
 import CustomButton from "../ui/custom-button";
 import { SignInFormSchema, SignInFormData } from "@/schema/sign-in";
 import { FormFieldType } from "@/types";
+import { LoginResponse } from "@/types/auth";
 import AnimatedDots from "./AnimatedDots";
 import { toast } from "sonner";
 import { extractErrorMessage, extractSuccessMessage } from "@/lib/utils";
 import { authService } from "@/api/auth-service";
-import { setAuthCookies } from "@/api/cookie-auth";
 import { useState } from "react";
 import { useAuthStore } from "@/stores/auth-store";
 import { AUTH_SLIDES } from "@/constants/auth";
@@ -61,7 +61,7 @@ const AuthSlide: React.FC<(typeof AUTH_SLIDES)[0]> = ({
 
 const SignIn: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { hydrate } = useAuthStore((s) => s);
+  const { hydrate } = useAuthStore((state) => state);
   const router = useRouter();
 
   const form = useForm<SignInFormData>({
@@ -78,10 +78,16 @@ const SignIn: React.FC = () => {
       });
 
       const responseData = response?.data;
-      // The backend returns user and access_token directly, not nested in data
-      const { user, access_token, refresh_token } = responseData as any;
-      hydrate(user, access_token, refresh_token);
-      setAuthCookies(Boolean(access_token && user), access_token);
+      const loginData = (responseData?.data ?? responseData) as
+        | Partial<LoginResponse>
+        | undefined;
+      const { user, access_token, refresh_token } = loginData ?? {};
+
+      if (!user || !access_token) {
+        throw new Error("Login response did not include an auth payload");
+      }
+
+      hydrate(user, access_token, refresh_token ?? null);
       toast.success(extractSuccessMessage(response));
       router.push("/dashboard");
     } catch (err: any) {
@@ -93,12 +99,10 @@ const SignIn: React.FC = () => {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-gray-50">
-      {/* LEFT — Slider */}
       <div className="hidden lg:block fixed left-0 top-0 h-full w-1/2 bg-[#0A0A0A]">
         <AnimatedDots position="top" />
         <AnimatedDots position="bottom" />
 
-        {/* Subtle grid overlay */}
         <div
           className="absolute inset-0 opacity-[0.04]"
           style={{
@@ -108,7 +112,6 @@ const SignIn: React.FC = () => {
           }}
         />
 
-        {/* Green accent bar */}
         <div className="absolute top-0 left-0 w-[3px] h-full bg-[#006D37] opacity-60" />
 
         <div className="relative h-full">
@@ -124,14 +127,13 @@ const SignIn: React.FC = () => {
             }}
             className="h-full"
           >
-            {AUTH_SLIDES.map((slide, i) => (
-              <SwiperSlide key={i}>
+            {AUTH_SLIDES.map((slide, index) => (
+              <SwiperSlide key={index}>
                 <AuthSlide {...slide} />
               </SwiperSlide>
             ))}
           </Swiper>
 
-          {/* Navigation controls */}
           <div className="absolute bottom-10 left-12 right-12 z-10 flex items-center gap-4">
             <div className="swiper-button-prev-custom cursor-pointer text-[#8C9B9A] hover:text-white transition-colors flex-shrink-0">
               <ChevronLeft className="w-4 h-4" />
@@ -144,10 +146,9 @@ const SignIn: React.FC = () => {
         </div>
       </div>
 
-      {/* RIGHT — Form */}
       <div className="ms-auto flex flex-col h-full w-full items-center justify-center overflow-y-auto lg:w-1/2 relative z-10">
-        <div className="my-auto w-full max-w-md md:px-6 px-4 py-8">
-          <FlwLogo />
+        <div className="my-auto w-full max-w-md px-4 py-8 md:px-6">
+          <Brand />
 
           <h1 className="my-2 text-[1.7rem] font-semibold text-gray-900">
             Log in
@@ -159,7 +160,7 @@ const SignIn: React.FC = () => {
           <Form {...form}>
             <form
               onSubmit={form.handleSubmit(handleSubmitForm)}
-              className="flex w-full flex-col gap-6 mt-6"
+              className="mt-6 flex w-full flex-col gap-6"
               suppressHydrationWarning
             >
               <CustomInputField
