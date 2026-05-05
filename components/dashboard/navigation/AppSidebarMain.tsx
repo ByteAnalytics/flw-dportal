@@ -15,7 +15,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { EnvironmentHelper } from "@/lib/environment-utils";
 import { Users } from "lucide-react";
 import { useTeams } from "@/hooks/use-teams";
-import { UserRole } from "@/types";
+import { normalizeUserRole, isAdminUser } from "@/lib/auth";
 
 interface NavMainProps {
   items: readonly NavItem[];
@@ -47,12 +47,12 @@ export function NavMain({ items }: NavMainProps) {
   const pathname = usePathname();
   const { user, isLoading } = useAuthStore((s) => s);
 
-  const isAdmin = user?.role === UserRole?.ADMIN;
+  const isAdmin = isAdminUser(user);
   const { data: teamsData } = useTeams();
 
   const teams = teamsData?.data ?? [];
   const firstFiveTeam = teams?.slice(0, 5);
-  const userRole = user?.role;
+  const userRole = normalizeUserRole(user?.role);
 
   const isByte = EnvironmentHelper.isDemo();
   const activeItems = items;

@@ -1,12 +1,52 @@
 "use client";
 
-import { useRecentActivity, useTeamsSummary } from "@/hooks/use-dashboard";
 import RecentActivityTable from "./AdminRecentActivityTable";
 import TeamsSidebar from "./AdminTeams";
 import { StatCard } from "@/components/shared/StatCard";
 import { ApiResponse } from "@/types";
 import { DashboardApiItem } from ".";
 import { useGet } from "@/hooks/use-queries";
+import { RecentActivity, TeamSummary } from "@/types/dashboard";
+import { useMemo } from "react";
+
+interface AdminActivityEntry {
+  id: string;
+  activity_type: string;
+  user_email: string;
+  process_name: string;
+  status: "completed" | "failed" | "info";
+  timestamp: string;
+}
+
+interface AdminActivityResponse {
+  page: number;
+  page_size: number;
+  total: number;
+  pages: number;
+  data: AdminActivityEntry[];
+}
+
+const formatProcessLabel = (entry: AdminActivityEntry) => {
+  if (entry.process_name) {
+    return entry.process_name;
+  }
+
+  return entry.activity_type.replace(/_/g, " ");
+};
+
+const getEmailInitials = (email: string) => {
+  const source = email.split("@")[0] ?? email;
+  const parts = source
+    .split(/[._-]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (parts.length >= 2) {
+    return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+  }
+
+  return source.slice(0, 2).toUpperCase();
+};
 
 const AdminDashboard = () => {
   const { data, isLoading: dashboardLoading } = useGet<
@@ -15,8 +55,41 @@ const AdminDashboard = () => {
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const { data: adminActivityData, isLoading: activitiesLoading } = useGet<
+    ApiResponse<AdminActivityResponse>
+  >(["admin-dashboard-activities"], `/admin/activities?page=1&page_size=5`, {
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
 
   const dashboardData = data?.data;
+  const recentActivities = useMemo<RecentActivity[]>(() => {
+    const activities = adminActivityData?.data?.data ?? [];
+
+    return activities.map((activity) => ({
+      id: activity.id,
+      user: {
+        id: activity.user_email,
+        name: activity.user_email,
+        initials: getEmailInitials(activity.user_email),
+      },
+      process: formatProcessLabel(activity),
+      status: activity.status,
+      time: activity.timestamp,
+    }));
+  }, [adminActivityData]);
+
+  const teams = useMemo<TeamSummary[]>(() => {
+    const dashboardTeams = dashboardData?.teams ?? [];
+
+    return dashboardTeams.map((team) => ({
+      id: team.id,
+      name: team.name,
+      color: "",
+      processes_count: team.process_count ?? 0,
+      members_count: team.member_count ?? 0,
+    }));
+  }, [dashboardData?.teams]);
 
   return (
     <div>
@@ -48,13 +121,13 @@ const AdminDashboard = () => {
 
       <div className="flex flex-col lg:flex-row gap-6">
         <div className="w-full lg:flex-1 min-w-0">
-          <RecentActivityTable />
+          <RecentActivityTable
+            activities={recentActivities}
+            isLoading={dashboardLoading || activitiesLoading}
+          />
         </div>
         <div className="w-full lg:w-[320px] shrink-0">
-          <TeamsSidebar
-            teams={dashboardData?.teams}
-            isLoading={dashboardLoading}
-          />
+          <TeamsSidebar teams={teams} isLoading={dashboardLoading} />
         </div>
       </div>
     </div>

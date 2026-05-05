@@ -7,9 +7,8 @@ export interface LoginCredentials {
 }
 
 export interface LoginResponse {
-  access_token: string;
-  refresh_token: string;
   user: User;
+  token_type?: string;
 }
 
 export interface PasswordResetResponse {
@@ -22,7 +21,6 @@ export interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
-  setTokens: (token: string, refreshToken: string, user: User) => void;
   login: (
     credentials: LoginCredentials,
   ) => Promise<AxiosResponse<ApiResponse<LoginResponse>>>;
@@ -33,7 +31,5 @@ export interface AuthState {
 
 export interface AuthStorageState {
   user: User | null;
-  token: string | null;
-  refresh_token: string | null;
   isAuthenticated: boolean;
 }

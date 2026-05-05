@@ -27,7 +27,8 @@ export const useCreateUser = () =>
 export const useUpdateUser = (id: string) =>
   usePut<ApiResponse<null>, UserFormData>(`/users/${id}`, ["users", id]);
 
-export const useDeleteUser = () => useDynamicDelete<ApiResponse<null>>();
+export const useDeactivateUser = () =>
+  useDynamicDelete<ApiResponse<UserWithTeams>>();
 
 export const useUserTeams = (userId: string) =>
   useGet<{ data: { id: string; name: string }[] }>(

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import axios from "axios";
-import { setRefreshTokenCookie } from "@/api/cookie-auth";
+import { getCsrfTokenCookie } from "@/api/cookie-auth";
 import { useAuthStore } from "@/stores/auth-store";
 import { EnvironmentHelper } from "@/lib/environment-utils";
 
@@ -15,24 +15,25 @@ const apiClient = axios.create({
 
 let isRefreshing = false;
 let refreshQueue: {
-  resolve: (token?: string) => void;
+  resolve: () => void;
   reject: (error?: any) => void;
 }[] = [];
 
-function processQueue(error: any, token: string | null = null) {
+function processQueue(error: any) {
   refreshQueue.forEach((pendingRequest) =>
-    error
-      ? pendingRequest.reject(error)
-      : pendingRequest.resolve(token || undefined),
+    error ? pendingRequest.reject(error) : pendingRequest.resolve(),
   );
   refreshQueue = [];
 }
 
 apiClient.interceptors.request.use(
   (config) => {
-    const { accessToken } = useAuthStore.getState();
-    if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
+    const method = config.method?.toUpperCase();
+    if (method && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+      const csrfToken = getCsrfTokenCookie();
+      if (csrfToken) {
+        config.headers["X-CSRF-Token"] = csrfToken;
+      }
     }
     return config;
   },
@@ -57,7 +58,7 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
 
       if (isRefreshing) {
-        return new Promise((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
           refreshQueue.push({ resolve, reject });
         })
           .then(() => apiClient(originalRequest))
@@ -67,51 +68,30 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { refreshToken, hydrate } = useAuthStore.getState();
-        if (!refreshToken) {
-          throw new Error("No refresh token available");
-        }
+        const { hydrate } = useAuthStore.getState();
+        const csrfToken = getCsrfTokenCookie();
 
         const refreshResponse = await axios.post(
           `${API_BASE}/auth/refresh`,
-          { refresh_token: refreshToken },
+          {},
           {
             withCredentials: true,
+            headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
           },
         );
 
-        const nestedRefreshData = refreshResponse.data?.data;
-        const newAccessToken =
-          refreshResponse.data?.access_token ??
-          nestedRefreshData?.access_token ??
-          (typeof nestedRefreshData === "string" ? nestedRefreshData : null);
+        const refreshData = refreshResponse.data?.data;
+        const user = refreshData?.user ?? null;
 
-        if (!newAccessToken) {
-          throw new Error("Failed to refresh token - no access token received");
+        if (user) {
+          hydrate(user, null, null);
         }
 
-        const newRefreshToken =
-          refreshResponse.data?.refresh_token ??
-          nestedRefreshData?.refresh_token ??
-          refreshToken;
-
-        if (newRefreshToken) {
-          setRefreshTokenCookie(newRefreshToken);
-        }
-
-        const meResponse = await axios.get(`${API_BASE}/users/me`, {
-          headers: { Authorization: `Bearer ${newAccessToken}` },
-          withCredentials: true,
-        });
-
-        const user = meResponse.data?.data || meResponse.data;
-        hydrate(user, newAccessToken, newRefreshToken);
-
-        processQueue(null, newAccessToken);
+        processQueue(null);
         return apiClient(originalRequest);
       } catch (refreshError) {
         const { logout } = useAuthStore.getState();
-        processQueue(refreshError, null);
+        processQueue(refreshError);
         logout();
         window.location.replace("/auth/sign-in");
         return Promise.reject(refreshError);

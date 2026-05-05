@@ -139,7 +139,11 @@ const SettingsIcon = ({ isActive = false }) => (
   </svg>
 );
 
-const SideBarCollapseTrigger = () => (
+const SideBarCollapseTrigger = ({
+  isCollapsed = false,
+}: {
+  isCollapsed?: boolean;
+}) => (
   <svg
     width="40"
     height="40"
@@ -147,7 +151,10 @@ const SideBarCollapseTrigger = () => (
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
-    <g filter="url(#filter0_d_906_3055)">
+    <g
+      filter="url(#filter0_d_906_3055)"
+      transform={isCollapsed ? undefined : "rotate(180 20 19)"}
+    >
       <rect x="2" y="1" width="36" height="36" rx="18" fill="#F5A623" />
       <rect x="2.5" y="1.5" width="35" height="35" rx="17.5" stroke="#404040" />
       <path

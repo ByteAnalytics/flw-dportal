@@ -21,7 +21,7 @@ import {
   formatDate,
 } from "@/lib/utils";
 import { useTeams } from "@/hooks/use-teams";
-import { useDeleteUser, useUsers } from "@/hooks/use-users";
+import { useDeactivateUser, useUsers } from "@/hooks/use-users";
 import { useDebounce } from "@/hooks/use-debounce";
 import OnboardUserSheet from "./OnboardUserSheet";
 import UserSheet from "./UserSheet";
@@ -72,7 +72,8 @@ const UserManagement = () => {
   const [isOnboardSheetOpen, setIsOnboardSheetOpen] = useState(false);
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserWithTeams | null>(null);
-  const [userToDelete, setUserToDelete] = useState<UserWithTeams | null>(null);
+  const [userToDeactivate, setUserToDeactivate] =
+    useState<UserWithTeams | null>(null);
   const [search, setSearch] = useState("");
   const [teamFilter, setTeamFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -86,7 +87,7 @@ const UserManagement = () => {
   });
 
   const { data: teamsData } = useTeams();
-  const deleteUser = useDeleteUser();
+  const deactivateUser = useDeactivateUser();
 
   const teamFilterOptions = useMemo(() => {
     const teamsList = teamsData?.data ?? [];
@@ -112,21 +113,28 @@ const UserManagement = () => {
     setIsEditSheetOpen(true);
   }, []);
 
-  const handleDeleteRequest = useCallback((user: UserWithTeams) => {
-    setUserToDelete(user);
+  const handleDeactivateRequest = useCallback((user: UserWithTeams) => {
+    if (!user.is_active) {
+      return;
+    }
+    setUserToDeactivate(user);
   }, []);
 
-  const handleDeleteUser = useCallback(async () => {
-    if (!userToDelete) return;
+  const handleDeactivateUser = useCallback(async () => {
+    if (!userToDeactivate) return;
 
     try {
-      const response = await deleteUser.mutateAsync(`/users/${userToDelete.id}`);
-      toast.success(extractSuccessMessage(response, "User deleted successfully"));
-      setUserToDelete(null);
+      const response = await deactivateUser.mutateAsync(
+        `/users/${userToDeactivate.id}`,
+      );
+      toast.success(
+        extractSuccessMessage(response, "User deactivated successfully"),
+      );
+      setUserToDeactivate(null);
     } catch (error) {
-      toast.error(extractErrorMessage(error, "Failed to delete user"));
+      toast.error(extractErrorMessage(error, "Failed to deactivate user"));
     }
-  }, [deleteUser, userToDelete]);
+  }, [deactivateUser, userToDeactivate]);
 
   const rows = useMemo(() => {
     const usersList = data?.data ?? [];
@@ -181,17 +189,19 @@ const UserManagement = () => {
           >
             <EditIcon />
           </button>
-          <button
-            onClick={() => handleDeleteRequest(user)}
-            className="p-2 hover:bg-[#FEF2F2] rounded-md transition-colors text-[#DC2626]"
-            title="Delete user"
-          >
-            <Trash2 size={15} />
-          </button>
+          {user.is_active && (
+            <button
+              onClick={() => handleDeactivateRequest(user)}
+              className="p-2 hover:bg-[#FEF2F2] rounded-md transition-colors text-[#DC2626]"
+              title="Deactivate user"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
         </div>
       ),
     }));
-  }, [data, handleDeleteRequest, handleEdit]);
+  }, [data, handleDeactivateRequest, handleEdit]);
 
   return (
     <div>
@@ -278,23 +288,25 @@ const UserManagement = () => {
       </SheetWrapper>
 
       <AlertModal
-        isOpen={!!userToDelete}
+        isOpen={!!userToDeactivate}
         setIsOpen={(value) => {
           if (value === false) {
-            setUserToDelete(null);
+            setUserToDeactivate(null);
           }
         }}
-        description={`Delete ${userToDelete?.first_name ?? "this"} ${userToDelete?.last_name ?? "user"}?`}
+        description={`Deactivate ${
+          userToDeactivate?.first_name ?? "this"
+        } ${userToDeactivate?.last_name ?? "user"}? Their access will be revoked and they will be removed from active teams.`}
         leftAction={{
           label: "Cancel",
-          onClick: () => setUserToDelete(null),
+          onClick: () => setUserToDeactivate(null),
           className: "border-[#E5E7EB]",
         }}
         rightAction={{
-          label: "Delete",
-          onClick: handleDeleteUser,
-          isLoading: deleteUser.isPending,
-          disabled: deleteUser.isPending,
+          label: "Deactivate",
+          onClick: handleDeactivateUser,
+          isLoading: deactivateUser.isPending,
+          disabled: deactivateUser.isPending,
           className: "bg-[#DC2626] hover:bg-[#B91C1C] text-white",
         }}
       />

@@ -81,13 +81,13 @@ const SignIn: React.FC = () => {
       const loginData = (responseData?.data ?? responseData) as
         | Partial<LoginResponse>
         | undefined;
-      const { user, access_token, refresh_token } = loginData ?? {};
+      const { user } = loginData ?? {};
 
-      if (!user || !access_token) {
+      if (!user) {
         throw new Error("Login response did not include an auth payload");
       }
 
-      hydrate(user, access_token, refresh_token ?? null);
+      hydrate(user, null, null);
       toast.success(extractSuccessMessage(response));
       router.push("/dashboard");
     } catch (err: any) {

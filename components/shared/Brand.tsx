@@ -19,7 +19,12 @@ export const Brand: React.FC<BrandProps> = ({ style, src }) => {
     <CustomImage
       src={src ?? EnvironmentHelper.getBrandLogo()}
       priority
-      style={cn("w-[100px] h-[61px]", style, isByte && "w-[126px] h-[90px]")}
+      style={cn(
+        "w-[180px] aspect-[6080/1448]",
+        style,
+        isByte && "w-[180px]",
+      )}
+      imgStyle="object-contain object-left"
       clickFunc={navigateToHome}
     />
   );

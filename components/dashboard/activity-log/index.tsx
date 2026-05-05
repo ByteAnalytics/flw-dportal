@@ -18,6 +18,7 @@ import { DropdownItem } from "@/components/ui/custom-dropdown";
 import { ApiResponse } from "@/types";
 import { Pagination } from "@/components/shared/Pagination";
 import { useDebounce } from "@/hooks/use-debounce";
+import { Team } from "@/types/teams";
 
 // --- types ---
 interface AdminStats {
@@ -31,6 +32,7 @@ interface ActivityEntry {
   id: string;
   activity_type: string;
   description: string;
+  detail?: string;
   timestamp: string;
   user_email: string;
   team_name: string;
@@ -70,16 +72,17 @@ const useAdminActivities = (filters?: {
 // --- constants ---
 const STATUS_OPTIONS = [
   { label: "All Status", value: "" },
-  { label: "Success", value: "success" },
+  { label: "Completed", value: "completed" },
   { label: "Failed", value: "failed" },
   { label: "Info", value: "info" },
 ];
 
 const ACTIVITY_TYPE_OPTIONS = [
   { label: "All Types", value: "" },
+  { label: "Process Access", value: "process_access" },
   { label: "Process Run", value: "process_run" },
-  { label: "Login", value: "login" },
-  { label: "Logout", value: "logout" },
+  { label: "Account Status", value: "account_status" },
+  { label: "User Admin Action", value: "user_admin_action" },
 ];
 
 // --- components ---
@@ -141,18 +144,20 @@ const ActivityLogs = () => {
 
   const { data: teamsData } = useTeams();
 
-  const stats = (statsData as any)?.data || statsData;
-  const data = (activitiesData as any)?.data || activitiesData;
-  const activities = data?.data ?? [];
-  const totalPages = data?.pages ?? 1;
-  const currentPage = data?.page ?? 1;
+  const stats = statsData?.data;
+  const activityPage = activitiesData?.data;
+  const activities = useMemo(
+    () => activityPage?.data ?? [],
+    [activityPage?.data],
+  );
+  const totalPages = activityPage?.pages ?? 1;
+  const currentPage = activityPage?.page ?? 1;
 
   const teamFilterOptions = useMemo(() => {
-    const teams = (teamsData as any)?.data || teamsData;
-    const teamsList = Array.isArray(teams) ? teams : [];
+    const teamsList: Team[] = teamsData?.data ?? [];
     return [
       { label: "All Teams", value: "" },
-      ...teamsList.map((t: any) => ({ label: t.name, value: t.id })),
+      ...teamsList.map((team) => ({ label: team.name, value: team.id })),
     ];
   }, [teamsData]);
 
@@ -231,9 +236,9 @@ const ActivityLogs = () => {
           {entry.status}
         </span>
       ),
-      description: (
+      detail: (
         <span className="text-[13px] text-[#6B7280]">
-          {entry.description ?? "—"}
+          {entry.detail ?? entry.description ?? "—"}
         </span>
       ),
       timestamp: (

@@ -5,11 +5,12 @@ import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/shared/StatCard";
 import { RecentActivitiesTable, RecentActivity } from "./RecentActivities";
-import { ApiResponse, UserRole } from "@/types";
+import { ApiResponse } from "@/types";
 import { useGet } from "@/hooks/use-queries";
 import { UserDashboardSkeleton } from "@/skeleton";
 import { useAuthStore } from "@/stores/auth-store";
 import AdminDashboard from "./AdminDashboard";
+import { isAdminUser } from "@/lib/auth";
 
 export interface DashboardApiItem {
   stats: {
@@ -19,15 +20,20 @@ export interface DashboardApiItem {
     api_connections_count: number;
   };
   recent_activities: RecentActivity[];
-  teams: [];
+  teams: {
+    id: string;
+    name: string;
+    member_count: number;
+    process_count: number;
+  }[];
 }
 
 const Dashboard = () => {
   const router = useRouter();
 
-  const { user } = useAuthStore((s) => s);
+  const { user, isHydrated, isLoading: authLoading } = useAuthStore((s) => s);
 
-  const isAdmin = user?.role === UserRole?.ADMIN;
+  const isAdmin = isAdminUser(user);
 
   const { data, isLoading: dashboardLoading } = useGet<
     ApiResponse<DashboardApiItem>
@@ -43,6 +49,8 @@ const Dashboard = () => {
     router.push(`/dashboard/run-process`);
   };
 
+  if (!isHydrated || authLoading) return <UserDashboardSkeleton />;
+
   if (isAdmin) return <AdminDashboard />;
 
   if (dashboardLoading) return <UserDashboardSkeleton />;
@@ -55,7 +63,7 @@ const Dashboard = () => {
             Welcome back, David
           </h1>
           <p className="text-InfraMuted font-[500] text-sm mt-0.5">
-            Here are your team's processes and recent activity
+            Here are your team&apos;s processes and recent activity
           </p>
         </div>
 

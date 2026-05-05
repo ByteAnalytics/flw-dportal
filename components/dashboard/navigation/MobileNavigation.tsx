@@ -8,6 +8,7 @@ import { Menu, X } from "lucide-react";
 import { NavItem } from "@/types/navigation";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
+import { normalizeUserRole } from "@/lib/auth";
 
 interface MobileNavProps {
   items: readonly NavItem[];
@@ -22,7 +23,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ items }) => {
 
   const { user, isLoading } = useAuthStore((s) => s);
 
-  const userRole = user?.role;
+  const userRole = normalizeUserRole(user?.role);
 
   const mounted = useSyncExternalStore(
     subscribe,

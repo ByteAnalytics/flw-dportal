@@ -1,12 +1,7 @@
 import { create } from "zustand";
-import {
-  clearAuthCookies,
-  setAccessTokenCookie,
-  setAuthCookies,
-  setRefreshTokenCookie,
-} from "@/api/cookie-auth";
-import { deleteCookie, setCookie } from "cookies-next";
+import { clearAuthCookies } from "@/api/cookie-auth";
 import { User } from "@/types";
+import { normalizeUser } from "@/lib/auth";
 
 interface AuthState {
   user: User | null;
@@ -26,8 +21,6 @@ interface AuthState {
   logout: () => void;
 }
 
-const COOKIE_OPTS = { path: "/", sameSite: "lax", secure: false } as const;
-
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   accessToken: null,
@@ -36,45 +29,20 @@ export const useAuthStore = create<AuthState>((set) => ({
   isHydrated: false,
 
   setUser: (user) => {
-    if (user) {
-      setCookie("auth_user", JSON.stringify(user), COOKIE_OPTS);
-    } else {
-      deleteCookie("auth_user");
-    }
-
-    set({ user });
+    set({ user: normalizeUser(user) });
   },
 
   setAccessToken: (token) => {
-    if (token) {
-      setAccessTokenCookie(token);
-    } else {
-      deleteCookie("access_token");
-    }
-
     set({ accessToken: token });
   },
 
   setRefreshToken: (token) => {
-    if (token) {
-      setRefreshTokenCookie(token);
-    } else {
-      deleteCookie("auth_refresh_token");
-    }
-
     set({ refreshToken: token });
   },
 
   hydrate: (user, accessToken = null, refreshToken = null) => {
-    if (user) {
-      setAuthCookies(true, accessToken, refreshToken);
-      setCookie("auth_user", JSON.stringify(user), COOKIE_OPTS);
-    } else {
-      clearAuthCookies();
-    }
-
     set({
-      user,
+      user: normalizeUser(user),
       accessToken,
       refreshToken,
       isLoading: false,

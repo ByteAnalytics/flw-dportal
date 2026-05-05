@@ -74,7 +74,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
           onClick={toggleSidebar}
           className="cursor-pointer mr-[-2rem] w-fit absolute top-[5rem] right-[1rem]"
         >
-          <SideBarCollapseTrigger />
+          <SideBarCollapseTrigger isCollapsed={isCollapsed} />
         </div>
       </SidebarHeader>
 
