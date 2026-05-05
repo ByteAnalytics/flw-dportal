@@ -1,5 +1,5 @@
 import { useGet, usePost, usePut, useDynamicDelete } from "@/hooks/use-queries";
-import { buildQueryString } from "@/lib/utils";
+import { buildQueryString, extractErrorMessage } from "@/lib/utils";
 import { ProcessFormData } from "@/schema/process";
 import { ApiResponse } from "@/types";
 import { ProcessesResponse, SingleProcessResponse } from "@/types/processes";
@@ -15,6 +15,19 @@ import {
 } from "@/types/processes";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+  downloadBlobFile,
+  useRunProcess,
+  useRunProcessWithExport,
+} from "@/hooks/use-run-process";
+
+const getDefaultDataSource = (process: Process): DataSourceType => {
+  if (process.supports_file_upload) return "upload";
+  if (process.apis?.length) return "api";
+
+  return null;
+};
+
 export const useProcessManagement = (
   options: { withRunFlow?: boolean } = {},
 ) => {
@@ -42,8 +55,16 @@ export const useProcessManagement = (
   const [selectedStatus, setSelectedStatus] = useState<ProcessStatus>("all");
   const [selectedCategory, setSelectedCategory] =
     useState<ProcessCategory>("all");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [executionResult, setExecutionResult] = useState<unknown>(null);
+  const [executionError, setExecutionError] = useState<string | null>(null);
+  const [lastExportFilename, setLastExportFilename] = useState<string | null>(
+    null,
+  );
 
   const debouncedSearch = useDebounce(search, 500);
+  const runProcess = useRunProcess();
+  const exportProcess = useRunProcessWithExport();
 
   const { data, isLoading, refetch } = useProcesses({
     process_name: debouncedSearch,
@@ -59,12 +80,11 @@ export const useProcessManagement = (
   const processes = data?.data ?? [];
 
   const teamFilterOptions = useMemo(() => {
-    const teams = (teamsData as any)?.data || teamsData;
-    const teamsList = Array.isArray(teams) ? teams : [];
+    const teamsList = teamsData?.data ?? [];
 
     return [
       { label: "All Teams", value: "" },
-      ...teamsList.map((t: any) => ({ label: t.name, value: t.id })),
+      ...teamsList.map((team) => ({ label: team.name, value: team.id })),
     ];
   }, [teamsData]);
 
@@ -96,8 +116,12 @@ export const useProcessManagement = (
   const openRunSheet = (process: Process) => {
     setSelectedProcess(process);
     setStep("datasource");
-    setDataSource(null);
+    setDataSource(getDefaultDataSource(process));
     setExecPhase("idle");
+    setSelectedFiles([]);
+    setExecutionResult(null);
+    setExecutionError(null);
+    setLastExportFilename(null);
     setIsSheetOpen(true);
   };
 
@@ -111,22 +135,62 @@ export const useProcessManagement = (
   const handleSheetClose = useCallback(
     (open: boolean) => {
       setIsSheetOpen(open);
+      if (!open) {
+        setSelectedFiles([]);
+        setExecutionResult(null);
+        setExecutionError(null);
+        setLastExportFilename(null);
+      }
+
       if (!open && withRunFlow)
         router.push("/dashboard/run-process", { scroll: false });
     },
     [router, withRunFlow],
   );
 
-  const startExecute = useCallback(() => {
+  const startExecute = useCallback(async () => {
+    if (!selectedProcess) return;
+
     setStep("execute");
     setExecPhase("running");
-    setTimeout(() => setExecPhase("done"), 3200);
-  }, []);
+    setExecutionResult(null);
+    setExecutionError(null);
+
+    try {
+      const response = await runProcess.mutateAsync({
+        process: selectedProcess,
+        files: selectedFiles,
+      });
+      setExecutionResult(response.data);
+    } catch (error) {
+      setExecutionError(
+        extractErrorMessage(error, "Failed to execute this process."),
+      );
+    } finally {
+      setExecPhase("done");
+    }
+  }, [runProcess, selectedFiles, selectedProcess]);
+
+  const handleExport = useCallback(async () => {
+    if (!selectedProcess) return;
+
+    const response = await exportProcess.mutateAsync({
+      process: selectedProcess,
+      files: selectedFiles,
+    });
+
+    downloadBlobFile(response.blob, response.filename);
+    setLastExportFilename(response.filename);
+  }, [exportProcess, selectedFiles, selectedProcess]);
 
   const handleRunAnother = () => {
     setStep("datasource");
-    setDataSource(null);
+    setDataSource(selectedProcess ? getDefaultDataSource(selectedProcess) : null);
     setExecPhase("idle");
+    setSelectedFiles([]);
+    setExecutionResult(null);
+    setExecutionError(null);
+    setLastExportFilename(null);
     setIsSheetOpen(false);
     router.push("/dashboard/run-process", { scroll: false });
   };
@@ -139,8 +203,10 @@ export const useProcessManagement = (
   useEffect(() => {
     if (!withRunFlow || !idParam || processes.length === 0) return;
     const found = processes.find((p) => p.id === idParam);
-    if (found) openRunSheet(found);
-  }, [idParam, processes, withRunFlow]);
+    if (found && (!selectedProcess || selectedProcess.id !== found.id || !isSheetOpen)) {
+      openRunSheet(found);
+    }
+  }, [idParam, isSheetOpen, processes, selectedProcess, withRunFlow]);
 
   return {
     // shared state
@@ -178,14 +244,22 @@ export const useProcessManagement = (
     dataSource,
     setDataSource,
     execPhase,
+    selectedFiles,
+    setSelectedFiles,
+    executionResult,
+    executionError,
+    lastExportFilename,
     selectedStatus,
     setSelectedStatus,
     selectedCategory,
     setSelectedCategory,
+    isExecuting: runProcess.isPending,
+    isExporting: exportProcess.isPending,
     // run flow handlers
     handleRun,
     handleSheetClose,
     startExecute,
+    handleExport,
     handleRunAnother,
     handleDashboard,
   };
@@ -206,7 +280,7 @@ export const useProcesses = (filters?: {
 };
 
 export const useProcessById = (id: string) =>
-  useGet<SingleProcessResponse>(["processes", id], `/processes/${id}/`);
+  useGet<SingleProcessResponse>(["processes", id], `/processes/${id}`);
 
 export const useCreateProcess = () =>
   usePost<ApiResponse<null>, ProcessFormData>("/processes/", ["processes"]);

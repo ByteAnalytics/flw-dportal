@@ -6,12 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownItem } from "@/components/ui/custom-dropdown";
 import { STATUS_OPTIONS } from "@/constants/overview";
 import { useProcessManagement } from "@/hooks/use-processes";
-import {
-  Process,
-  ProcessApi,
-  ProcessEffort,
-  ProcessStatus,
-} from "@/types/processes";
+import { ProcessStatus } from "@/types/processes";
 import { FilterDropdown } from "./Filterdropdown";
 import { DataSourceStep } from "./DataSourceStep";
 import { ConfigureStep } from "./ConfigureStep";
@@ -19,53 +14,20 @@ import { ExecuteStep } from "./ExecuteStep";
 import { StepTabs } from "@/components/dashboard/run-process/StepTabs";
 import { ProcessCard } from "../overview/ProcessCard";
 
-const PLACEHOLDER_EXTRAS: Record<
-  string,
-  {
-    category: string;
-    categoryType: string;
-    icons: string[];
-    inputs: string;
-    description: string;
-    team_name: string;
-    team_id: string;
-    is_assigned: boolean;
-    effort: ProcessEffort;
-    status: ProcessStatus;
-    apis: ProcessApi[];
-    point_of_contact?: string;
-  }
-> = {
-  default: {
-    category: "Chargeback",
-    categoryType: "chargeback",
-    icons: ["shield", "card"],
-    inputs: "RRN, JPEG, PNG, CP",
-    description:
-      "Finding transactions singly on CP and generating evidence for successful transactions which takes up to a minute per transaction...",
-    team_name: "Chargeback Team",
-    team_id: "team-1",
-    is_assigned: true,
-    effort: "High",
-    status: "active",
-    apis: [],
-    point_of_contact: "Chargeback Team Lead",
-  },
-};
-
-const getPlaceholderExtras = (processId: string) =>
-  PLACEHOLDER_EXTRAS[processId] ?? PLACEHOLDER_EXTRAS.default;
-
 const RunProcess = () => {
   const {
     isSheetOpen,
-    setIsSheetOpen,
     selectedProcess,
     step,
     setStep,
     dataSource,
     setDataSource,
     execPhase,
+    selectedFiles,
+    setSelectedFiles,
+    executionResult,
+    executionError,
+    lastExportFilename,
     search,
     setSearch,
     selectedStatus,
@@ -73,19 +35,21 @@ const RunProcess = () => {
     selectedCategory,
     processes,
     isLoading,
+    isExecuting,
+    isExporting,
     hasActiveFilters,
     resetFilters,
     handleRun,
     handleSheetClose,
     startExecute,
+    handleExport,
     handleRunAnother,
     handleDashboard,
   } = useProcessManagement({ withRunFlow: true });
 
-  // client-side category filter — API doesn't support it yet
   const filteredProcesses = processes.filter((p) => {
     if (selectedCategory === "all") return true;
-    return getPlaceholderExtras(p.id).categoryType === selectedCategory;
+    return p.categoryType === selectedCategory;
   });
 
   const statusDropdownItems: DropdownItem[] = STATUS_OPTIONS.map((stat) => ({
@@ -167,7 +131,7 @@ const RunProcess = () => {
           {filteredProcesses.map((p) => (
             <ProcessCard
               key={p.id}
-              process={{ ...p, ...getPlaceholderExtras(p.id) }}
+              process={p}
               onRun={() => handleRun(p.id)}
             />
           ))}
@@ -195,6 +159,8 @@ const RunProcess = () => {
                   process={selectedProcess}
                   dataSource={dataSource}
                   setDataSource={setDataSource}
+                  selectedFiles={selectedFiles}
+                  setSelectedFiles={setSelectedFiles}
                   onContinue={() => setStep("configure")}
                 />
               )}
@@ -202,6 +168,8 @@ const RunProcess = () => {
                 <ConfigureStep
                   process={selectedProcess}
                   dataSource={dataSource}
+                  selectedFiles={selectedFiles}
+                  isExecuting={isExecuting}
                   onBack={() => setStep("datasource")}
                   onExecute={startExecute}
                 />
@@ -210,6 +178,13 @@ const RunProcess = () => {
                 <ExecuteStep
                   process={selectedProcess}
                   execPhase={execPhase}
+                  result={executionResult}
+                  error={executionError}
+                  lastExportFilename={lastExportFilename}
+                  isExporting={isExporting}
+                  onExport={
+                    selectedProcess.supports_export ? handleExport : undefined
+                  }
                   onRunAnother={handleRunAnother}
                   onDashboard={handleDashboard}
                 />

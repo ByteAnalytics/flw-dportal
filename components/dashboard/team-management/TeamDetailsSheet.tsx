@@ -36,13 +36,20 @@ const TeamDetailsSheet: React.FC<TeamDetailsSheetProps> = ({
   const { data, isLoading, refetch } = useTeamById(teamId);
   const team = data?.data;
 
-  const processes: Process[] = (team as any)?.processes ?? [];
-  const users: UserWithTeams[] = (team as any)?.users ?? [];
+  const processes: Process[] = team?.processes ?? [];
+  const users: UserWithTeams[] = team?.users ?? [];
 
   const handleOnMemberUpdate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["teams", teamId] });
+    await queryClient.invalidateQueries({ queryKey: ["teams"] });
     await refetch();
   };
+
+  const handleDeleted = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["teams"] });
+    onClose();
+  };
+
   return (
     <>
       <SheetWrapper
@@ -63,8 +70,11 @@ const TeamDetailsSheet: React.FC<TeamDetailsSheetProps> = ({
               onMemberUpdated={handleOnMemberUpdate}
             />
             <TeamDetailsFooter
+              teamId={teamId}
+              teamName={team?.name}
               onClose={onClose}
               onEdit={() => setIsEditSheetOpen(true)}
+              onDeleted={handleDeleted}
             />
           </div>
         )}

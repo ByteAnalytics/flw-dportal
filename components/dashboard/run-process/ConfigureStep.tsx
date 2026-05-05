@@ -1,28 +1,17 @@
 "use client";
 
 import React from "react";
-import { useForm } from "react-hook-form";
-import { ArrowLeft, Info, Calendar, Flag, FileText, Bell } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import CustomButton from "@/components/ui/custom-button";
-import { FormFieldType } from "@/types";
-import CustomInputField from "@/components/ui/custom-input-field";
 import { DataSourceType, Process } from "@/types/processes";
 
 interface ConfigureStepProps {
   process: Process;
   dataSource: DataSourceType;
+  selectedFiles: File[];
+  isExecuting: boolean;
   onBack: () => void;
   onExecute: () => void;
-}
-
-// Form values type
-interface ConfigureFormValues {
-  outputFormat: string;
-  notificationChannel: string;
-  dateFrom: string;
-  dateTo: string;
-  priority: string;
-  notes: string;
 }
 
 const DS_LABEL: Record<NonNullable<DataSourceType>, string> = {
@@ -31,43 +20,6 @@ const DS_LABEL: Record<NonNullable<DataSourceType>, string> = {
   upload: "File Upload",
 };
 
-// Configuration fields configuration
-const CONFIGURATION_FIELDS = [
-  {
-    name: "outputFormat" as const,
-    label: "Output Format",
-    fieldType: FormFieldType.INPUT,
-    placeholder: "Auto-detect (recommended)",
-    defaultValue: "Auto-detect (recommended)",
-  },
-  {
-    name: "notificationChannel" as const,
-    label: "Notification Channel",
-    fieldType: FormFieldType.INPUT,
-    placeholder: "Slack (#ops-automation)",
-    defaultValue: "Slack (#ops-automation)",
-  },
-];
-
-const DATE_FIELDS = [
-  {
-    name: "dateFrom" as const,
-    label: "Date From",
-    fieldType: FormFieldType.DATE,
-    defaultValue: "2026-03-25",
-  },
-  {
-    name: "dateTo" as const,
-    label: "Date To",
-    fieldType: FormFieldType.DATE,
-    defaultValue: "2026-03-26",
-  },
-];
-
-// Priority options
-const PRIORITY_OPTIONS = ["Normal", "High", "Low", "Urgent"];
-
-// Reusable Summary Item Component
 interface SummaryItemProps {
   label: string;
   value: string;
@@ -90,6 +42,7 @@ interface FooterActionsProps {
   backButtonText?: string;
   executeButtonText?: string;
   isSubmitting?: boolean;
+  disableExecute?: boolean;
 }
 
 const FooterActions: React.FC<FooterActionsProps> = ({
@@ -99,6 +52,7 @@ const FooterActions: React.FC<FooterActionsProps> = ({
   backButtonText = "Back",
   executeButtonText = "Execute",
   isSubmitting = false,
+  disableExecute = false,
 }) => (
   <div className="flex items-center justify-between pt-3 border-t border-[#E1E3E2] mt-auto">
     <button
@@ -118,7 +72,7 @@ const FooterActions: React.FC<FooterActionsProps> = ({
     <CustomButton
       title={isSubmitting ? "Executing..." : executeButtonText}
       onClick={onExecute}
-      disabled={isSubmitting}
+      disabled={isSubmitting || disableExecute}
       textClassName="!text-[0.875rem] font-[600]"
       className="rounded-[8px] !h-[38px] min-w-[110px] bg-[#006D37] hover:bg-[#D4911A] disabled:opacity-50"
     />
@@ -128,111 +82,43 @@ const FooterActions: React.FC<FooterActionsProps> = ({
 export const ConfigureStep: React.FC<ConfigureStepProps> = ({
   process,
   dataSource,
+  selectedFiles,
+  isExecuting,
   onBack,
   onExecute,
 }) => {
   const dsLabel = dataSource ? DS_LABEL[dataSource] : "—";
-
-  const { control, handleSubmit, watch } = useForm<ConfigureFormValues>({
-    defaultValues: {
-      outputFormat: "Auto-detect (recommended)",
-      notificationChannel: "Slack (#ops-automation)",
-      dateFrom: "2026-03-25",
-      dateTo: "2026-03-26",
-      priority: "Normal",
-      notes: "",
-    },
-  });
-
-  const watchedValues = watch();
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-
-  const onSubmit = async (values: ConfigureFormValues) => {
-    setIsSubmitting(true);
-    try {
-      // You can process the form values here if needed
-      console.log("Form values:", values);
-      onExecute();
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Summary items configuration
   const SUMMARY_ITEMS = [
     { label: "Process", value: process.process_name },
     { label: "Data Source", value: dsLabel },
-    { label: "APIs Connected", value: "Arbiter 2.0, CC Portal, Slack" },
+    {
+      label: "Integrations",
+      value: process.apis?.length
+        ? process.apis.map((api) => api.name).join(", ")
+        : "None",
+    },
+    {
+      label: "Files Ready",
+      value: process.supports_file_upload
+        ? `${selectedFiles.length} file(s)`
+        : "Not required",
+    },
   ];
 
+  const canExecute =
+    !process.supports_file_upload || selectedFiles.length > 0;
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      {/* Process description */}
+    <div className="flex flex-col gap-4">
       <div className="bg-[#F9F9F9] rounded-[10px] p-3.5 text-[12px] text-[#7A7E7D] leading-relaxed">
-        User logs into Arbiter 2.0 portal to spool disputes from different
-        segments (IPG, Visa-Co Acquired, Afrigo, POS). Validate claims on CC
-        portal to confirm statuses. For successful transactions confirm
-        settlement and accept on Arbiter. For failed transactions collate with
-        template, upload on CC against merchant to validate (10 working hours
-        SLA).
+        {process.description}
       </div>
 
-      {/* Configuration Fields Grid */}
-      <div className="grid grid-cols-2 gap-3">
-        {CONFIGURATION_FIELDS.map((field) => (
-          <CustomInputField
-            key={field.name}
-            control={control}
-            fieldType={field.fieldType}
-            name={field.name}
-            label={field.label}
-            placeholder={field.placeholder}
-            icon={<Bell className="w-4 h-4 text-[#A3A3A3]" />}
-          />
-        ))}
-      </div>
-
-      {/* Date Fields Grid */}
-      <div className="grid grid-cols-2 gap-3">
-        {DATE_FIELDS.map((field) => (
-          <CustomInputField
-            key={field.name}
-            control={control}
-            fieldType={field.fieldType}
-            name={field.name}
-            label={field.label}
-            icon={<Calendar className="w-4 h-4 text-[#A3A3A3]" />}
-          />
-        ))}
-      </div>
-
-      {/* Priority Field - Using SELECT */}
-      <CustomInputField
-        control={control}
-        fieldType={FormFieldType.SELECT}
-        name="priority"
-        label="Priority"
-        placeholder="Select priority level"
-        options={PRIORITY_OPTIONS}
-        icon={<Flag className="w-4 h-4 text-[#A3A3A3]" />}
-      />
-
-      {/* Notes Field - Using TEXTAREA */}
-      <CustomInputField
-        control={control}
-        fieldType={FormFieldType.TEXTAREA}
-        name="notes"
-        label="Notes (optional)"
-        placeholder="Any additional context for this execution..."
-        icon={<FileText className="w-4 h-4 text-[#A3A3A3]" />}
-      />
-
-      {/* Execution Summary */}
       <div className="bg-[#F3F3F3] rounded-[10px] p-3.5">
         <p className="text-[10px] font-bold text-[#9A9E9D] uppercase tracking-wider mb-3">
           Execution Summary
         </p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {SUMMARY_ITEMS.map((item) => (
             <SummaryItem
               key={item.label}
@@ -243,25 +129,29 @@ export const ConfigureStep: React.FC<ConfigureStepProps> = ({
         </div>
       </div>
 
-      {/* Live Preview of Selected Values (Optional) */}
-      <div className="text-[10px] text-[#9A9E9D] px-1">
-        <p>Configuration Preview:</p>
-        <ul className="mt-1 space-y-0.5">
-          <li>• Output: {watchedValues.outputFormat}</li>
-          <li>• Channel: {watchedValues.notificationChannel}</li>
-          <li>
-            • Date Range: {watchedValues.dateFrom} to {watchedValues.dateTo}
-          </li>
-          <li>• Priority: {watchedValues.priority}</li>
-        </ul>
-      </div>
+      {process.supports_file_upload && selectedFiles.length > 0 && (
+        <div className="text-[10px] text-[#9A9E9D] px-1">
+          <p className="font-semibold text-[#6B7280] mb-1">Files queued</p>
+          <div className="space-y-1">
+            {selectedFiles.map((file) => (
+              <p key={`${file.name}-${file.size}`}>• {file.name}</p>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* Footer Actions */}
+      {process.supports_file_upload && !selectedFiles.length && (
+        <div className="rounded-[10px] bg-[#FFF7ED] px-3.5 py-3 text-[12px] text-[#B45309]">
+          Upload a file before executing this process.
+        </div>
+      )}
+
       <FooterActions
         onBack={onBack}
-        onExecute={handleSubmit(onSubmit)}
-        isSubmitting={isSubmitting}
+        onExecute={onExecute}
+        isSubmitting={isExecuting}
+        disableExecute={!canExecute}
       />
-    </form>
+    </div>
   );
 };

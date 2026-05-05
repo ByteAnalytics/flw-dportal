@@ -1,20 +1,27 @@
 "use client";
 
 import React, { useState, useMemo, useCallback } from "react";
+import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import CustomTable from "@/components/ui/custom-table";
 import CustomButton from "@/components/ui/custom-button";
 import { SheetWrapper } from "@/components/ui/custom-sheet";
 import { getRoleBadge, getStatusBadge } from "@/components/shared/Badge";
 import AvatarInitials from "@/components/shared/AvatarInitials";
 import EmptyState from "@/components/shared/EmptyState";
+import AlertModal from "@/components/shared/AlertModal";
 import {
   userManagementColumns,
   TEAM_COLORS,
 } from "@/constants/team-management-extended";
 import { UserWithTeams } from "@/types/teams";
-import { formatDate } from "@/lib/utils";
+import {
+  extractErrorMessage,
+  extractSuccessMessage,
+  formatDate,
+} from "@/lib/utils";
 import { useTeams } from "@/hooks/use-teams";
-import { useUsers } from "@/hooks/use-users";
+import { useDeleteUser, useUsers } from "@/hooks/use-users";
 import { useDebounce } from "@/hooks/use-debounce";
 import OnboardUserSheet from "./OnboardUserSheet";
 import UserSheet from "./UserSheet";
@@ -65,6 +72,7 @@ const UserManagement = () => {
   const [isOnboardSheetOpen, setIsOnboardSheetOpen] = useState(false);
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserWithTeams | null>(null);
+  const [userToDelete, setUserToDelete] = useState<UserWithTeams | null>(null);
   const [search, setSearch] = useState("");
   const [teamFilter, setTeamFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -72,20 +80,20 @@ const UserManagement = () => {
   const debouncedSearch = useDebounce(search, 500);
 
   const { data, isLoading } = useUsers({
-    team_name: debouncedSearch,
+    search: debouncedSearch,
     team_id: teamFilter,
     ...statusFilterToParams(statusFilter),
   });
 
   const { data: teamsData } = useTeams();
+  const deleteUser = useDeleteUser();
 
   const teamFilterOptions = useMemo(() => {
-    const teams = (teamsData as any)?.data || teamsData;
-    const teamsList = Array.isArray(teams) ? teams : [];
+    const teamsList = teamsData?.data ?? [];
 
     return [
       { label: "All Teams", value: "" },
-      ...teamsList.map((t: any) => ({ label: t.name, value: t.id })),
+      ...teamsList.map((team) => ({ label: team.name, value: team.id })),
     ];
   }, [teamsData]);
 
@@ -104,15 +112,26 @@ const UserManagement = () => {
     setIsEditSheetOpen(true);
   }, []);
 
-  const rows = useMemo(() => {
-    const responseData = (data as any)?.data || data;
-    const usersList = Array.isArray(responseData) ? responseData : [];
-    
-    const validUsers = usersList.filter(
-      (u: any): u is UserWithTeams => !!u,
-    );
+  const handleDeleteRequest = useCallback((user: UserWithTeams) => {
+    setUserToDelete(user);
+  }, []);
 
-    return validUsers.map((user) => ({
+  const handleDeleteUser = useCallback(async () => {
+    if (!userToDelete) return;
+
+    try {
+      const response = await deleteUser.mutateAsync(`/users/${userToDelete.id}`);
+      toast.success(extractSuccessMessage(response, "User deleted successfully"));
+      setUserToDelete(null);
+    } catch (error) {
+      toast.error(extractErrorMessage(error, "Failed to delete user"));
+    }
+  }, [deleteUser, userToDelete]);
+
+  const rows = useMemo(() => {
+    const usersList = data?.data ?? [];
+
+    return usersList.filter(Boolean).map((user) => ({
       user: (
         <div className="flex items-center gap-2">
           <AvatarInitials
@@ -154,16 +173,25 @@ const UserManagement = () => {
         </span>
       ),
       actions: (
-        <button
-          onClick={() => handleEdit(user)}
-          className="p-2 hover:bg-gray-100 rounded-md transition-colors"
-          title="Edit user"
-        >
-          <EditIcon />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => handleEdit(user)}
+            className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+            title="Edit user"
+          >
+            <EditIcon />
+          </button>
+          <button
+            onClick={() => handleDeleteRequest(user)}
+            className="p-2 hover:bg-[#FEF2F2] rounded-md transition-colors text-[#DC2626]"
+            title="Delete user"
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
       ),
     }));
-  }, [data, handleEdit]);
+  }, [data, handleDeleteRequest, handleEdit]);
 
   return (
     <div>
@@ -221,7 +249,7 @@ const UserManagement = () => {
         />
       </div>
 
-      {!isLoading && !((data as any)?.data?.length || (Array.isArray(data) && data.length)) ? (
+      {!isLoading && !(data?.data?.length ?? 0) ? (
         <EmptyState
           message="No users found"
           actionLabel="Onboard Your First User"
@@ -243,11 +271,33 @@ const UserManagement = () => {
         setOpen={setIsEditSheetOpen}
       >
         <UserSheet
-          user={selectedUser as any}
+          user={selectedUser}
           onClose={() => setIsEditSheetOpen(false)}
           onSuccess={() => setIsEditSheetOpen(false)}
         />
       </SheetWrapper>
+
+      <AlertModal
+        isOpen={!!userToDelete}
+        setIsOpen={(value) => {
+          if (value === false) {
+            setUserToDelete(null);
+          }
+        }}
+        description={`Delete ${userToDelete?.first_name ?? "this"} ${userToDelete?.last_name ?? "user"}?`}
+        leftAction={{
+          label: "Cancel",
+          onClick: () => setUserToDelete(null),
+          className: "border-[#E5E7EB]",
+        }}
+        rightAction={{
+          label: "Delete",
+          onClick: handleDeleteUser,
+          isLoading: deleteUser.isPending,
+          disabled: deleteUser.isPending,
+          className: "bg-[#DC2626] hover:bg-[#B91C1C] text-white",
+        }}
+      />
     </div>
   );
 };

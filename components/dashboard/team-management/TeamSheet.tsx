@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -34,11 +34,19 @@ const TeamSheet: React.FC<TeamSheetProps> = ({ team, onClose, onSuccess }) => {
   const {
     control,
     handleSubmit,
+    reset,
     formState: { isSubmitting },
   } = form;
 
   const createTeam = useCreateTeam();
   const updateTeam = useUpdateTeam(team?.id ?? "");
+
+  useEffect(() => {
+    reset({
+      name: team?.name ?? "",
+      description: team?.description ?? "",
+    });
+  }, [reset, team]);
 
   const refreshTeams = async () => {
     await queryClient.invalidateQueries({

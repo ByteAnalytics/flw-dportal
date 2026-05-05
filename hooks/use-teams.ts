@@ -1,4 +1,10 @@
-import { useGet, usePost, usePut, useDynamicDelete } from "@/hooks/use-queries";
+import {
+  useDynamicDelete,
+  useDynamicPost,
+  useGet,
+  usePost,
+  usePut,
+} from "@/hooks/use-queries";
 import { ApiResponse } from "@/types";
 import { TeamsResponse, SingleTeamResponse } from "@/types/teams";
 import { OnboardUserFormData } from "@/schema/settings";
@@ -8,10 +14,10 @@ export const useTeams = () =>
   useGet<ApiResponse<TeamsResponse>>(["teams"], "/teams/");
 
 export const useTeamById = (id: string) =>
-  useGet<SingleTeamResponse>(["teams", id], `/teams/${id}/`);
+  useGet<SingleTeamResponse>(["teams", id], `/teams/${id}`);
 
 export const useCreateTeam = () =>
-  usePost<ApiResponse<null>, TeamFormData>("/teams", ["teams"]);
+  usePost<ApiResponse<null>, TeamFormData>("/teams/", ["teams"]);
 
 export const useUpdateTeam = (id: string) =>
   usePut<ApiResponse<null>, TeamFormData>(`/teams/${id}`, ["teams", id]);
@@ -19,7 +25,7 @@ export const useUpdateTeam = (id: string) =>
 export const useDeleteTeam = () => useDynamicDelete<ApiResponse<null>>();
 
 export const useOnboardUser = () =>
-  usePost<ApiResponse<null>, OnboardUserFormData>("/users", ["users"]);
+  usePost<ApiResponse<null>, OnboardUserFormData>("/users/", ["users"]);
 
 export const useAddUserToTeam = (teamId: string, userId: string) =>
   usePost<ApiResponse<null>, null>(`/teams/${teamId}/add-user/${userId}`, [
@@ -27,8 +33,5 @@ export const useAddUserToTeam = (teamId: string, userId: string) =>
     teamId,
   ]);
 
-  export const useRemoveUserFromTeam = (teamId: string, userId: string) =>
-    usePost<ApiResponse<null>, null>(`/teams/${teamId}/remove-user/${userId}`, [
-      "teams",
-      teamId,
-    ]);
+export const useRemoveUserFromTeam = () =>
+  useDynamicPost<ApiResponse<null>, null>();

@@ -164,6 +164,22 @@ function useDynamicDelete<TData>() {
   });
 }
 
+function useDynamicPost<TData, TVariables = unknown>() {
+  const queryClient = useQueryClient();
+
+  return useMutation<TData, ApiError, { url: string; data?: TVariables }>({
+    mutationFn: async ({ url, data }) => {
+      const response = await apiClient.post<TData>(url, data);
+      return response.data;
+    },
+    onSuccess: (_, variables) => {
+      const segments = variables.url.split("/").filter(Boolean);
+      const mainKey = [segments[0]];
+      queryClient.invalidateQueries({ queryKey: mainKey, exact: false });
+    },
+  });
+}
+
 export {
   useGet,
   useGetPaginated,
@@ -173,4 +189,5 @@ export {
   usePatch,
   useDelete,
   useDynamicDelete,
+  useDynamicPost,
 };

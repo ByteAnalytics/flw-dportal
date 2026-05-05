@@ -4,20 +4,18 @@ import React from "react";
 import { ArrowLeft, Download } from "lucide-react";
 import CustomButton from "@/components/ui/custom-button";
 import { ExecPhase, Process } from "@/types/processes";
+import { formatCurrency, formatLabel } from "@/lib/utils";
 
 interface ExecuteStepProps {
   process: Process;
   execPhase: ExecPhase;
+  result: unknown;
+  error?: string | null;
+  lastExportFilename?: string | null;
+  isExporting?: boolean;
+  onExport?: () => void;
   onRunAnother: () => void;
   onDashboard: () => void;
-}
-
-// Types
-interface OutputFile {
-  name: string;
-  size: string;
-  icon: string;
-  primary: boolean;
 }
 
 interface StatItem {
@@ -68,6 +66,20 @@ const SuccessHeader: React.FC<{ processTitle: string }> = ({
   </div>
 );
 
+const FailedHeader: React.FC<{ processTitle: string; error: string }> = ({
+  processTitle,
+  error,
+}) => (
+  <div className="text-center py-2">
+    <div className="w-12 h-12 bg-[#FEE2E2] rounded-full flex items-center justify-center mx-auto mb-4">
+      <span className="text-[#DC2626] text-[22px] font-bold">!</span>
+    </div>
+    <h3 className="text-[16px] font-bold mb-1">Process Execution Failed</h3>
+    <p className="text-[13px] text-[#9A9E9D]">{processTitle}</p>
+    <p className="text-[12px] text-[#B91C1C] mt-3">{error}</p>
+  </div>
+);
+
 // Reusable Stat Card Component
 const StatCard: React.FC<StatItem> = ({ label, value, green }) => (
   <div className="bg-[#F9F9F9] rounded-[10px] p-3">
@@ -80,61 +92,13 @@ const StatCard: React.FC<StatItem> = ({ label, value, green }) => (
   </div>
 );
 
-// Reusable Output File Component
-const OutputFileItem: React.FC<OutputFile> = ({
-  name,
-  size,
-  icon,
-  primary,
-}) => (
-  <div className="border border-[#E1E3E2] rounded-[10px] p-3 flex items-center gap-3">
-    <div className="w-8 h-8 bg-[#E8F5EC] rounded-[8px] flex items-center justify-center text-base flex-shrink-0">
-      {icon}
-    </div>
-    <div className="flex-1 min-w-0">
-      <p className="text-[12px] font-semibold text-[#0A0A0A] truncate">
-        {name}
-      </p>
-      <p className="text-[11px] text-[#9A9E9D]">Generated just now · {size}</p>
-    </div>
-    <button
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[11px] font-semibold flex-shrink-0 ${
-        primary
-          ? "bg-[#006D37] text-white"
-          : "bg-white border border-[#E1E3E2] text-[#5B5F5E]"
-      }`}
-    >
-      <Download className="w-3 h-3" /> Download
-    </button>
-  </div>
-);
-
-// Reusable Output Files Section Component
-const OutputFilesSection: React.FC<{ files: OutputFile[] }> = ({ files }) => (
-  <div>
-    <p className="text-[13px] font-semibold mb-2.5">Output Files</p>
-    <div className="space-y-2">
-      {files.map((file) => (
-        <OutputFileItem key={file.name} {...file} />
-      ))}
-    </div>
-  </div>
-);
-
-// Reusable Slack Notification Component
-const SlackNotification: React.FC<{ channel?: string }> = ({
-  channel = "#ops-automation",
-}) => (
-  <div className="bg-[#E9F9EF] rounded-[10px] px-3.5 py-2.5 flex items-center gap-2 text-[12px] text-[#006D37] font-medium">
-    🌐 Slack notification sent to{" "}
-    <strong className="font-bold">{channel}</strong>
-  </div>
-);
-
 // Reusable Footer Actions Component
 interface FooterActionsProps {
   onRunAnother: () => void;
   onDashboard: () => void;
+  onExport?: () => void;
+  isExporting?: boolean;
+  lastExportFilename?: string | null;
   runAnotherText?: string;
   dashboardText?: string;
 }
@@ -142,51 +106,108 @@ interface FooterActionsProps {
 const FooterActions: React.FC<FooterActionsProps> = ({
   onRunAnother,
   onDashboard,
+  onExport,
+  isExporting = false,
+  lastExportFilename,
   runAnotherText = "↻ Run Another",
   dashboardText = "Dashboard",
 }) => (
-  <div className="flex gap-2.5 pt-3 border-t border-[#E1E3E2]">
-    <CustomButton
-      title={runAnotherText}
-      onClick={onRunAnother}
-      textClassName="!text-[0.875rem] font-[600]"
-      className="flex-1 rounded-[8px] !h-[42px] bg-[#006D37] hover:bg-[#D4911A]"
-    />
-    <button
-      onClick={onDashboard}
-      className="flex-1 bg-white border border-[#E1E3E2] text-[#5B5F5E] font-medium text-[13px] rounded-[8px] py-2.5 flex items-center justify-center gap-1.5 hover:bg-[#F3F3F3]"
-    >
-      <ArrowLeft className="w-3.5 h-3.5" /> {dashboardText}
-    </button>
+  <div className="pt-3 border-t border-[#E1E3E2]">
+    {onExport && (
+      <div className="mb-3">
+        <CustomButton
+          title={isExporting ? "Exporting..." : "Export Excel"}
+          onClick={onExport}
+          isLoading={isExporting}
+          disabled={isExporting}
+          showIcon
+          iconPosition="left"
+          sideIcon={<Download className="w-3.5 h-3.5" />}
+          textClassName="!text-[0.875rem] font-[600]"
+          className="w-full rounded-[8px] !h-[42px] bg-[#0F766E] hover:bg-[#115E59]"
+        />
+        {lastExportFilename && (
+          <p className="text-[11px] text-[#6B7280] mt-2">
+            Last export: {lastExportFilename}
+          </p>
+        )}
+      </div>
+    )}
+
+    <div className="flex gap-2.5">
+      <CustomButton
+        title={runAnotherText}
+        onClick={onRunAnother}
+        textClassName="!text-[0.875rem] font-[600]"
+        className="flex-1 rounded-[8px] !h-[42px] bg-[#006D37] hover:bg-[#D4911A]"
+      />
+      <button
+        onClick={onDashboard}
+        className="flex-1 bg-white border border-[#E1E3E2] text-[#5B5F5E] font-medium text-[13px] rounded-[8px] py-2.5 flex items-center justify-center gap-1.5 hover:bg-[#F3F3F3]"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" /> {dashboardText}
+      </button>
+    </div>
   </div>
 );
 
-// Data
-const OUTPUT_FILES: OutputFile[] = [
-  {
-    name: "retrieving_evidence_disputes_arbiter_2026-04-11.xlsx",
-    size: "2.4 MB",
-    icon: "📊",
-    primary: true,
-  },
-  {
-    name: "execution_log.txt",
-    size: "14 KB",
-    icon: "📄",
-    primary: false,
-  },
-];
+const buildStats = (result: unknown): StatItem[] => {
+  if (!result || typeof result !== "object") {
+    return [{ label: "Status", value: "Completed", green: true }];
+  }
 
-const STATS: StatItem[] = [
-  { label: "Duration", value: "10.2s" },
-  { label: "Records Processed", value: "95" },
-  { label: "API Calls Made", value: "37" },
-  { label: "Status", value: "Complete", green: true },
-];
+  const data = result as Record<string, unknown>;
+  const stats: StatItem[] = [];
+
+  if (typeof data.status === "string") {
+    stats.push({
+      label: "Status",
+      value: formatLabel(data.status),
+      green: data.status !== "error" && data.status !== "flagged",
+    });
+  }
+
+  if (typeof data.bank_name === "string") {
+    stats.push({ label: "Bank", value: data.bank_name });
+  }
+
+  if (typeof data.net_change === "number") {
+    stats.push({
+      label: "Net Change",
+      value: formatCurrency(data.net_change),
+      green: data.net_change >= 0,
+    });
+  }
+
+  if (Array.isArray(data.exceptions)) {
+    stats.push({
+      label: "Exceptions",
+      value: data.exceptions.length.toString(),
+      green: data.exceptions.length === 0,
+    });
+  }
+
+  if (typeof data.output === "string") {
+    stats.push({
+      label: "Output",
+      value: data.output.trim() ? "Available" : "Empty",
+      green: Boolean(data.output.trim()),
+    });
+  }
+
+  return stats.length
+    ? stats
+    : [{ label: "Status", value: "Completed", green: true }];
+};
 
 export const ExecuteStep: React.FC<ExecuteStepProps> = ({
   process,
   execPhase,
+  result,
+  error,
+  lastExportFilename,
+  isExporting,
+  onExport,
   onRunAnother,
   onDashboard,
 }) => {
@@ -194,26 +215,43 @@ export const ExecuteStep: React.FC<ExecuteStepProps> = ({
     return <ExecutingState processTitle={process.process_name} />;
   }
 
+  if (error) {
+    return (
+      <div className="flex flex-col gap-4">
+        <FailedHeader processTitle={process.process_name} error={error} />
+        <FooterActions onRunAnother={onRunAnother} onDashboard={onDashboard} />
+      </div>
+    );
+  }
+
+  const stats = buildStats(result);
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Success Header */}
       <SuccessHeader processTitle={process.process_name} />
 
-      {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-2.5">
-        {STATS.map((stat) => (
+        {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
       </div>
 
-      {/* Output Files */}
-      <OutputFilesSection files={OUTPUT_FILES} />
+      <div className="bg-[#F9F9F9] rounded-[10px] p-3.5">
+        <p className="text-[12px] font-semibold text-[#111827] mb-2">
+          Result payload
+        </p>
+        <pre className="text-[11px] text-[#4B5563] whitespace-pre-wrap break-words">
+          {JSON.stringify(result ?? { status: "completed" }, null, 2)}
+        </pre>
+      </div>
 
-      {/* Slack Notification */}
-      <SlackNotification />
-
-      {/* Footer Actions */}
-      <FooterActions onRunAnother={onRunAnother} onDashboard={onDashboard} />
+      <FooterActions
+        onRunAnother={onRunAnother}
+        onDashboard={onDashboard}
+        onExport={onExport}
+        isExporting={isExporting}
+        lastExportFilename={lastExportFilename}
+      />
     </div>
   );
 };

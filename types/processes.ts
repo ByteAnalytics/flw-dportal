@@ -16,8 +16,8 @@ export interface Process {
   id: string;
   process_name: string;
   description?: string;
-  team_name: string;
-  team_id: string;
+  team_name?: string | null;
+  team_id?: string | null;
   is_assigned: boolean;
   frequency: ProcessFrequency;
   effort: ProcessEffort;
@@ -28,6 +28,10 @@ export interface Process {
   categoryType?: string;
   icons?: string[];
   inputs?: string;
+  run_endpoint?: string | null;
+  export_endpoint?: string | null;
+  supports_file_upload?: boolean;
+  supports_export?: boolean;
 }
 
 export interface ProcessApi {

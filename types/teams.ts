@@ -1,3 +1,4 @@
+import { ApiResponse } from ".";
 import { Process } from "./processes";
 
 export interface Team {
@@ -6,20 +7,14 @@ export interface Team {
   description?: string;
   member_count: number;
   process_count: number;
-  //   color: string;
-  //   bg_color: string;
-  //   processes_count: number;
-  //   members_count: number;
   api_connections_count?: number;
   processes?: Process[];
+  users?: UserWithTeams[];
 }
 
 export type TeamsResponse = Team[];
 
-export interface SingleTeamResponse {
-  data: Team;
-  message: string;
-}
+export type SingleTeamResponse = ApiResponse<Team>;
 
 export interface OnboardUserPayload {
   full_name: string;
@@ -35,12 +30,10 @@ export interface UserWithTeams {
   last_name: string;
   email: string;
   role: string;
+  is_active: boolean;
   status: string;
-  last_login: string;
-  teams: { id: string; name: string; color: string }[];
+  last_login: string | null;
+  teams: { id: string; name: string; color?: string }[];
 }
 
-export interface UsersWithTeamsResponse {
-  data: UserWithTeams[];
-  message: string;
-}
+export type UsersWithTeamsResponse = ApiResponse<UserWithTeams[]>;

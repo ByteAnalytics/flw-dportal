@@ -14,9 +14,10 @@ import { useUsers } from "@/hooks/use-users";
 import { useAddUserToTeam, useRemoveUserFromTeam } from "@/hooks/use-teams";
 import { useAssignModal } from "@/hooks/use-assign-modal";
 import { getStatusBadge } from "@/components/shared/Badge";
+import { UserWithTeams } from "@/types/teams";
 
 interface MembersTabProps {
-  members: any[];
+  members: UserWithTeams[];
   teamId: string;
   onMemberUpdated?: () => void;
 }
@@ -47,11 +48,11 @@ const TeamDetailsMembersTab: React.FC<MembersTabProps> = ({
 
   const { data: usersData, isLoading: usersLoading } = useUsers();
   const addUserToTeam = useAddUserToTeam(teamId, modal.selectedId);
-  const removeUserFromTeam = useRemoveUserFromTeam(teamId, removingId ?? "");
+  const removeUserFromTeam = useRemoveUserFromTeam();
 
-  const rawUsers = (usersData as any)?.data || (Array.isArray(usersData) ? usersData : []);
+  const rawUsers = usersData?.data ?? [];
   const availableUsers = rawUsers.filter(
-    (user: any) => !members.some((member) => member.id === user.id),
+    (user) => !members.some((member) => member.id === user.id),
   );
 
   const userOptions = availableUsers.map((user) => ({
@@ -62,11 +63,13 @@ const TeamDetailsMembersTab: React.FC<MembersTabProps> = ({
   const handleRemoveMember = async (memberId: string) => {
     setRemovingId(memberId);
     try {
-      await removeUserFromTeam.mutateAsync(null);
+      await removeUserFromTeam.mutateAsync({
+        url: `/teams/${teamId}/remove-user/${memberId}`,
+      });
       toast.success("Member removed from team");
       await queryClient.invalidateQueries({ queryKey: ["teams", teamId] });
       onMemberUpdated?.();
-    } catch (error: any) {
+    } catch {
       toast.error("Failed to remove member from team");
     } finally {
       setRemovingId(null);

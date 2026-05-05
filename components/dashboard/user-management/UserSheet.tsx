@@ -1,9 +1,9 @@
 "use client";
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { toast } from "sonner";
 import CustomButton from "@/components/ui/custom-button";
 import { FormFieldType, User, UserRole, UserStatus } from "@/types";
@@ -15,9 +15,16 @@ import { roleOptions } from "@/constants/team-management";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateUser, useUpdateUser } from "@/hooks/use-users";
 import { statusOptions } from "@/constants/team-management-extended";
+import { UserWithTeams } from "@/types/teams";
+
+const UserSheetSchema = UserFormSchema.omit({ is_active: true }).extend({
+  status: z.nativeEnum(UserStatus).optional(),
+});
+
+type UserSheetFormValues = z.infer<typeof UserSheetSchema>;
 
 interface UserSheetProps {
-  user?: User | null;
+  user?: User | UserWithTeams | null;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -25,25 +32,36 @@ interface UserSheetProps {
 const UserSheet: React.FC<UserSheetProps> = ({ user, onClose, onSuccess }) => {
   const queryClient = useQueryClient();
 
-  const form = useForm<UserFormData>({
-    resolver: zodResolver(UserFormSchema),
+  const form = useForm<UserSheetFormValues>({
+    resolver: zodResolver(UserSheetSchema),
     defaultValues: {
       first_name: user?.first_name ?? "",
       last_name: user?.last_name ?? "",
       email: user?.email ?? "",
       role: (user?.role as UserRole) ?? UserRole.USER,
-      is_active: user?.is_active ?? false,
+      status: user?.is_active ? UserStatus.ACTIVE : UserStatus.INACTIVE,
     },
   });
 
   const {
     control,
     handleSubmit,
+    reset,
     formState: { isSubmitting },
   } = form;
 
   const createUser = useCreateUser();
   const updateUser = useUpdateUser(user?.id || "");
+
+  useEffect(() => {
+    reset({
+      first_name: user?.first_name ?? "",
+      last_name: user?.last_name ?? "",
+      email: user?.email ?? "",
+      role: (user?.role as UserRole) ?? UserRole.USER,
+      status: user?.is_active ? UserStatus.ACTIVE : UserStatus.INACTIVE,
+    });
+  }, [reset, user]);
 
   const refreshUsers = async () => {
     await queryClient.invalidateQueries({
@@ -53,19 +71,17 @@ const UserSheet: React.FC<UserSheetProps> = ({ user, onClose, onSuccess }) => {
     });
   };
 
-  const onSubmit = async (data: UserFormData) => {
+  const onSubmit = async (data: UserSheetFormValues) => {
     try {
-      const payload: any = {
+      const payload: UserFormData = {
         first_name: data.first_name,
         last_name: data.last_name,
         email: data.email,
+        role: data.role,
       };
 
       if (user?.id) {
-        payload.role = data.role;
-        payload.status = data.is_active;
-      } else {
-        payload.role = data.role;
+        payload.is_active = data.status === UserStatus.ACTIVE;
       }
 
       let response;
@@ -79,7 +95,7 @@ const UserSheet: React.FC<UserSheetProps> = ({ user, onClose, onSuccess }) => {
       await refreshUsers();
       onSuccess?.();
       onClose();
-    } catch (error: any) {
+    } catch (error) {
       toast.error(extractErrorMessage(error));
     }
   };
@@ -146,7 +162,7 @@ const UserSheet: React.FC<UserSheetProps> = ({ user, onClose, onSuccess }) => {
               <CustomInputField
                 control={control}
                 fieldType={FormFieldType.SELECT}
-                name="is_active"
+                name="status"
                 label="Status"
                 placeholder="Select status"
                 className="bg-InfraBorder rounded-[20px] sm:h-[45px] h-[45px]"

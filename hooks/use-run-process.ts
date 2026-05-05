@@ -1,46 +1,117 @@
 "use client";
 
-import { usePost } from "@/hooks/use-queries";
-import { ApiResponse } from "@/types";
+import { useMutation } from "@tanstack/react-query";
+import apiClient from "@/api/client";
+import { Process } from "@/types/processes";
 
-export interface RunProcessResult {
-  status: string;
-  bank_name?: string;
-  account_number?: string;
-  opening_balance?: number;
-  closing_balance?: number;
-  total_debits?: number;
-  total_credits?: number;
-  net_change?: number;
-  exceptions?: unknown[];
-  message?: string;
-  [key: string]: unknown;
+export interface RunProcessPayload {
+  process: Process;
+  files: File[];
 }
 
-export interface RunProcessData {
-  process_name: string;
-  result: RunProcessResult;
+export interface RunProcessResponse {
+  data: unknown;
 }
 
-export type RunProcessResponse = ApiResponse<RunProcessData>;
+export interface ExportProcessResponse {
+  blob: Blob;
+  filename: string;
+}
 
-export const buildRunProcessPayload = (
-  processName: string,
-  files: File[],
-): FormData => {
-  const fd = new FormData();
-  fd.append("process_name", processName);
-  files.forEach((file) => fd.append("files", file));
-  return fd;
+const DEFAULT_EXPORT_FILENAME = "process-export.xlsx";
+
+const requireEndpoint = (
+  endpoint: string | null | undefined,
+  message: string,
+): string => {
+  if (!endpoint) {
+    throw new Error(message);
+  }
+
+  return endpoint;
 };
 
-const BASE_URL = "/processes/run";
+const buildFormData = (fieldName: string, files: File[]) => {
+  const formData = new FormData();
+  files.forEach((file) => formData.append(fieldName, file));
+  return formData;
+};
 
-export const buildRunProcessUrl = (shouldExport: boolean): string =>
-  `${BASE_URL}?export=${shouldExport}`;
+const extractFilename = (
+  contentDispositionHeader: string | null | undefined,
+): string => {
+  const match = contentDispositionHeader?.match(/filename="?([^"]+)"?/i);
+  return match?.[1] ?? DEFAULT_EXPORT_FILENAME;
+};
+
+async function runProcessRequest({
+  process,
+  files,
+}: RunProcessPayload): Promise<RunProcessResponse> {
+  const endpoint = requireEndpoint(
+    process.run_endpoint,
+    "This process does not expose a run endpoint.",
+  );
+
+  if (process.supports_file_upload) {
+    if (!files.length) {
+      throw new Error("Upload at least one file before running this process.");
+    }
+
+    const formData = buildFormData("file", [files[0]]);
+    const response = await apiClient.post(endpoint, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    return { data: response.data };
+  }
+
+  const response = await apiClient.post(endpoint, {});
+  return { data: response.data };
+}
+
+async function exportProcessRequest({
+  process,
+  files,
+}: RunProcessPayload): Promise<ExportProcessResponse> {
+  const endpoint = requireEndpoint(
+    process.export_endpoint,
+    "This process does not support Excel export.",
+  );
+
+  if (!files.length) {
+    throw new Error("Upload at least one file before exporting.");
+  }
+
+  const formData = buildFormData("files", files);
+  const response = await apiClient.post<Blob>(endpoint, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    responseType: "blob",
+  });
+
+  return {
+    blob: response.data,
+    filename: extractFilename(response.headers["content-disposition"]),
+  };
+}
+
+export const downloadBlobFile = (blob: Blob, filename: string) => {
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(url);
+};
 
 export const useRunProcess = () =>
-  usePost<RunProcessResponse, FormData>(buildRunProcessUrl(false));
+  useMutation({
+    mutationFn: runProcessRequest,
+  });
 
 export const useRunProcessWithExport = () =>
-  usePost<RunProcessResponse, FormData>(buildRunProcessUrl(true));
+  useMutation({
+    mutationFn: exportProcessRequest,
+  });

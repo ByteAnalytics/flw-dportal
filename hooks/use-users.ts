@@ -6,6 +6,7 @@ import { ApiResponse } from "@/types";
 import { UsersWithTeamsResponse, UserWithTeams } from "@/types/teams";
 
 export const useUsers = (filters?: {
+  search?: string;
   team_name?: string;
   team_id?: string;
   is_active?: boolean;
@@ -21,7 +22,7 @@ export const useUserById = (id: string) =>
   useGet<UserWithTeams>(["users", id], `/users/${id}`);
 
 export const useCreateUser = () =>
-  usePost<ApiResponse<null>, UserFormData>("/users", ["users"]);
+  usePost<ApiResponse<null>, UserFormData>("/users/", ["users"]);
 
 export const useUpdateUser = (id: string) =>
   usePut<ApiResponse<null>, UserFormData>(`/users/${id}`, ["users", id]);
@@ -31,7 +32,7 @@ export const useDeleteUser = () => useDynamicDelete<ApiResponse<null>>();
 export const useUserTeams = (userId: string) =>
   useGet<{ data: { id: string; name: string }[] }>(
     ["users", userId, "teams"],
-    `/users/${userId}/teams/`,
+    `/users/${userId}/teams`,
   );
 
 export const useAssignUserToTeam = () =>
