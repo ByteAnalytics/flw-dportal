@@ -8,13 +8,15 @@ import { useTeams } from "@/hooks/use-teams";
 import TeamSheet from "./TeamSheet";
 import TeamCard from "./TeamCard";
 import TeamDetailsSheet from "./TeamDetailsSheet";
+import { Team } from "@/types/teams";
 
 const Teams = () => {
   const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   const { data, isLoading } = useTeams();
-  const teams = (data as any)?.data || (Array.isArray(data) ? data : []);
+  const teams = ((data as any)?.data ||
+    (Array.isArray(data) ? data : [])) as Team[];
 
   return (
     <div>
@@ -49,7 +51,7 @@ const Teams = () => {
         <LoadingSpinner />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {teams.map((team) => (
+          {teams.map((team: Team) => (
             <TeamCard
               key={team.id}
               team={team}

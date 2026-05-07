@@ -62,12 +62,13 @@ const TeamDetailsProcessesTab: React.FC<TeamDetailsProcessesTabProps> = ({
   const { data: processesData, isLoading: processesLoading } = useProcesses();
   const assignProcessToTeam = useAssignProcessToTeam(modal.selectedId);
 
-  const rawProcesses = (processesData as any)?.data || (Array.isArray(processesData) ? processesData : []);
+  const rawProcesses = ((processesData as any)?.data ||
+    (Array.isArray(processesData) ? processesData : [])) as Process[];
   const availableProcesses = rawProcesses.filter(
-    (p: any) => !processes.some((tp) => tp.id === p.id),
+    (p: Process) => !processes.some((tp) => tp.id === p.id),
   );
 
-  const processOptions = availableProcesses.map((p) => ({
+  const processOptions = availableProcesses.map((p: Process) => ({
     value: p.id,
     label: p.process_name,
   }));

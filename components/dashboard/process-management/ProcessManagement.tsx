@@ -17,6 +17,7 @@ import { FilterDropdown } from "@/components/dashboard/run-process/Filterdropdow
 import { DropdownItem } from "@/components/ui/custom-dropdown";
 import { Button } from "@/components/ui/button";
 import { useProcessManagement } from "@/hooks/use-processes";
+import { Process, ProcessApi } from "@/types/processes";
 
 const EFFORT_OPTIONS = ["Low", "Medium", "High"];
 const FREQUENCY_OPTIONS = ["Daily", "Weekly", "Monthly", "Quarterly"];
@@ -90,8 +91,9 @@ const ProcessManagement = () => {
   ];
 
   const rows = useMemo(() => {
-    const processes = (data as any)?.data || (Array.isArray(data) ? data : []);
-    return processes.map((process: any) => ({
+    const processes = ((data as any)?.data ||
+      (Array.isArray(data) ? data : [])) as Process[];
+    return processes.map((process: Process) => ({
       name: (
         <div>
           <p className="text-[13px] font-[600] text-[#111827]">
@@ -104,7 +106,7 @@ const ProcessManagement = () => {
           )}
         </div>
       ),
-      team: <TeamBadge name={process.team_name} />,
+      team: <TeamBadge name={process.team_name ?? "Unassigned"} />,
       frequency: (
         <span
           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-[600] ${FREQUENCY_BADGE_STYLES[process.frequency] ?? "bg-[#F3F4F6] text-[#374151]"}`}
@@ -121,7 +123,7 @@ const ProcessManagement = () => {
       ),
       apis: (
         <div className="flex items-center gap-1">
-          {process?.apis?.map((api) => (
+          {process?.apis?.map((api: ProcessApi) => (
             <span
               key={api.id}
               title={api.name}

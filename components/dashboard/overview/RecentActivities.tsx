@@ -70,11 +70,13 @@ export const RecentActivitiesTable: React.FC = () => {
   ];
 
   const tableRows = useMemo(() => {
-    // If the backend returns the PaginatedResponse directly, 
+    // If the backend returns the PaginatedResponse directly,
     // it might be under activitiesData.data or just activitiesData
-    const data = (activitiesData as any)?.data || activitiesData;
-    const activities = data?.data ?? [];
-    return activities.map((activity, idx) => ({
+    const data = ((activitiesData as any)?.data || activitiesData) as
+      | PaginatedResponse<RecentActivity>
+      | undefined;
+    const activities: RecentActivity[] = data?.data ?? [];
+    return activities.map((activity: RecentActivity, idx: number) => ({
       key: idx,
       process: (
         <span className="text-[#003A1B] font-medium">{activity.Process}</span>

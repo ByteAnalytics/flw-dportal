@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PT_Sans } from "next/font/google";
 import "./globals.css";
 import "swiper/css";
 import "swiper/css/pagination";
@@ -11,12 +10,6 @@ import QueryProvider from "@/providers/QueryProvider";
 import NextTopLoader from "nextjs-toploader";
 import { EnvironmentHelper } from "@/lib/environment-utils";
 import { AuthProvider } from "@/providers/AuthProvider";
-
-const pt_sans = PT_Sans({
-  subsets: ["latin"],
-  display: "block",
-  weight: "400",
-});
 
 export const metadata: Metadata = {
   title: EnvironmentHelper.getMetaTitle(),
@@ -35,7 +28,7 @@ export default function RootLayout({
 
   return (
     <html lang="en" className={`environment-${env}`} data-environment={env}>
-      <body className={`${pt_sans.className} antialiased text-bl-base`}>
+      <body className="antialiased text-bl-base">
         <NextTopLoader color="#AFEB2B" showSpinner={false} />
         <Suspense fallback={<div></div>}>
           <QueryProvider>
