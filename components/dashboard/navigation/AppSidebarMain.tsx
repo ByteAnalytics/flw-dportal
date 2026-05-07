@@ -21,16 +21,6 @@ interface NavMainProps {
   items: readonly NavItem[];
 }
 
-const TEAM = {
-  name: "Operations Team",
-};
-
-const ACTIVE_APIS = [
-  { name: "Arbiter 2.0", desc: "Disputes portal" },
-  { name: "CC Portal", desc: "Transaction data" },
-  { name: "Slack", desc: "Notifications" },
-];
-
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
@@ -151,33 +141,6 @@ export function NavMain({ items }: NavMainProps) {
           </div>
         </>
       )}
-
-      {/* <Divider />
-      <SectionLabel>Active APIs</SectionLabel>
-      <div className="flex flex-col gap-1 px-2">
-        {ACTIVE_APIS.map((api) => (
-          <div
-            key={api.name}
-            className="flex items-center gap-2.5 px-2 py-1.5 rounded-[10px] hover:bg-InfraBorder/20 transition-colors cursor-pointer"
-          >
-            <div className="relative flex-shrink-0">
-              <div className="w-2 h-2 rounded-full bg-[#F5A623]" />
-              <div className="absolute inset-0 rounded-full bg-[#F5A623]/30 animate-ping" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[12px] font-[500] text-InfraMuted truncate leading-none mb-0.5">
-                {api.name}
-              </p>
-              <p className="text-[10px] text-InfraMuted/50 truncate">
-                {api.desc}
-              </p>
-            </div>
-            <span className="text-[9px] font-[700] text-[#F5A623] bg-[#F5A623]/10 px-1.5 py-0.5 rounded-full flex-shrink-0">
-              Live
-            </span>
-          </div>
-        ))}
-      </div> */}
     </SidebarGroup>
   );
 }

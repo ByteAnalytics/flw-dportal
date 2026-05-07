@@ -22,12 +22,6 @@ interface DataSourceStepProps {
   onContinue: () => void;
 }
 
-// Types
-interface ApiConnection {
-  name: string;
-  icon: string;
-}
-
 const formatBytes = (bytes: number): string => {
   if (bytes === 0) return "0 B";
   const k = 1024;
@@ -100,7 +94,7 @@ interface FileUploadProps {
 }
 
 const FileUpload: React.FC<FileUploadProps> = ({
-  acceptedFormats = "JPEG, PDF, PNG, Arbiter 2.0, CSVs, Excel, CC",
+  acceptedFormats = "JPEG, PDF, PNG, CSV, Excel",
   selectedFiles,
   onFilesChange,
   allowMultiple,
@@ -225,52 +219,15 @@ const FileUpload: React.FC<FileUploadProps> = ({
   );
 };
 
-// Reusable API Connection Card Component
-interface ApiConnectionCardProps {
-  connection: ApiConnection;
-}
-
-const ApiConnectionCard: React.FC<ApiConnectionCardProps> = ({
-  connection,
-}) => (
-  <div className="border border-[#E1E3E2] rounded-[12px] p-3.5 bg-white">
-    <div className="flex items-start justify-between mb-2">
-      <span className="text-lg">{connection.icon}</span>
-      <div className="w-9 h-5 bg-[#EAA945] rounded-full relative flex-shrink-0">
-        <div className="absolute right-0.5 top-0.5 w-4 h-4 bg-white rounded-full" />
-      </div>
-    </div>
-    <p className="text-[13px] font-semibold text-[#0A0A0A] mb-1">
-      {connection.name}
+const ApiSourceInfo: React.FC = () => (
+  <div className="bg-[#F9F9F9] border border-[#E1E3E2] rounded-[10px] p-3.5">
+    <p className="text-[14px] font-semibold text-[#0A0A0A] mb-1">
+      API source
     </p>
-    <p className="text-[11px] text-[#9A9E9D] mb-2">
-      Available for this workflow.
+    <p className="text-[12px] text-[#6B7280] leading-relaxed">
+      This process pulls data from its configured integration path. Specific
+      connection details are not shown here.
     </p>
-    <span className="inline-flex bg-[#D6F5E3] text-[#006D37] text-[10px] font-semibold px-2 py-0.5 rounded-full">
-      Connected
-    </span>
-  </div>
-);
-
-// Reusable API Connections Section Component
-interface ApiConnectionsProps {
-  connections: ApiConnection[];
-}
-
-const ApiConnectionsSection: React.FC<ApiConnectionsProps> = ({
-  connections,
-}) => (
-  <div>
-    <p className="text-[14px] font-semibold mb-1">API Connections</p>
-    <p className="text-[12px] text-[#9A9E9D] mb-3">
-      Select integrations to pull data from. Only admin-enabled APIs are
-      available.
-    </p>
-    <div className="grid grid-cols-2 gap-2.5">
-      {connections.map((api) => (
-        <ApiConnectionCard key={api.name} connection={api} />
-      ))}
-    </div>
   </div>
 );
 
@@ -282,7 +239,6 @@ interface InfoCardProps {
 const InfoCard: React.FC<InfoCardProps> = ({ process }) => (
   <div className="bg-[#EFF4FF] rounded-[10px] p-3.5 text-[13px] text-[#2E5DB0] border border-[#2E5DB0]/20 leading-relaxed">
     {process.description} Input: {process.inputs ?? "Workflow-specific"}.
-    {process.apis?.length ? ` ${process.apis.length} integration(s) available.` : ""}
   </div>
 );
 
@@ -294,28 +250,22 @@ export const DataSourceStep: React.FC<DataSourceStepProps> = ({
   setSelectedFiles,
   onContinue,
 }) => {
-  const sourceOptions = SOURCE_OPTIONS.filter((option) =>
-    process.supports_file_upload
-      ? option.key === "upload"
-      : option.key === "api",
-  );
+  const sourceOptions = SOURCE_OPTIONS.filter((option) => {
+    if (option.key === "upload") {
+      return Boolean(process.supports_file_upload);
+    }
 
-  const apiConnections = (process.apis ?? []).map((api) => ({
-    name: api.name,
-    icon:
-      {
-        portal: "🌐",
-        slack: "💬",
-        database: "🗄️",
-        sftp: "⇄",
-      }[api.icon] ?? "🔗",
-  }));
+    if (option.key === "api") {
+      return !process.supports_file_upload && Boolean(process.apis?.length);
+    }
 
-  const showFileUpload = process.supports_file_upload;
-  const showApiConnections = apiConnections.length > 0;
+    return false;
+  });
+
+  const showFileUpload = dataSource === "upload" || dataSource === "both";
+  const showApiInfo = dataSource === "api" || dataSource === "both";
   const canContinue =
-    Boolean(dataSource) &&
-    (!process.supports_file_upload || selectedFiles.length > 0);
+    Boolean(dataSource) && (!showFileUpload || selectedFiles.length > 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -345,9 +295,7 @@ export const DataSourceStep: React.FC<DataSourceStepProps> = ({
           allowMultiple={Boolean(process.supports_export)}
         />
       )}
-      {showApiConnections && (
-        <ApiConnectionsSection connections={apiConnections} />
-      )}
+      {showApiInfo && <ApiSourceInfo />}
 
       {dataSource && (
         <CustomButton

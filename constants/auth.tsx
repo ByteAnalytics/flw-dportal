@@ -7,34 +7,34 @@ import {
 export const AUTH_SLIDES = [
   {
     tag: "Process Automation",
-    title: "Run financial ops processes in seconds, not hours",
+    title: "Standardize repetitive financial ops workflows",
     description:
-      "Automate POS chargeback evidence generation, dispute retrieval, and settlement confirmation — processes that used to take your team 40+ hours a week.",
+      "Run chargeback, reconciliation, and reporting workflows from one place without relying on manual handoffs.",
     stats: [
-      { value: "40hrs", label: "saved per week" },
-      { value: "95%", label: "accuracy rate" },
+      { value: "Chargebacks", label: "guided workflows" },
+      { value: "Reporting", label: "repeatable runs" },
     ],
     icon: <ProcessAutomationIcon />,
   },
   {
-    tag: "API Connections",
-    title: "Connected to Arbiter 2.0, CC Portal & more",
+    tag: "Data Sources",
+    title: "Use the data sources each process supports",
     description:
-      "Pull dispute data directly from Arbiter 2.0, validate transactions on CC Portal, and push notifications to Slack — all in a single automated run.",
+      "Some processes rely on file uploads, while others run from configured integration paths. The app now reflects that directly.",
     stats: [
-      { value: "3+", label: "API integrations" },
-      { value: "37", label: "avg API calls per run" },
+      { value: "Uploads", label: "file-based inputs" },
+      { value: "APIs", label: "configured sources" },
     ],
     icon: <ApiConnectionIcon />,
   },
   {
     tag: "Activity Tracking",
-    title: "Every execution logged, every output downloadable",
+    title: "Review runs, outputs, and execution history",
     description:
-      "Full audit trail for every process run. Download Excel reports, review execution logs, and get instant Slack notifications when a process completes.",
+      "Track process activity, inspect execution results, and download outputs without relying on placeholder operational metrics.",
     stats: [
-      { value: "100%", label: "audit coverage" },
-      { value: "10.2s", label: "avg execution time" },
+      { value: "Logs", label: "execution history" },
+      { value: "Exports", label: "downloadable outputs" },
     ],
     icon: <ActivityTracking />,
   },

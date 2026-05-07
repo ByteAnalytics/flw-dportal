@@ -32,6 +32,10 @@ const Dashboard = () => {
   const router = useRouter();
 
   const { user, isHydrated, isLoading: authLoading } = useAuthStore((s) => s);
+  const displayName = [user?.first_name, user?.last_name]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
 
   const isAdmin = isAdminUser(user);
 
@@ -60,7 +64,7 @@ const Dashboard = () => {
       <div className="flex flex-wrap gap-4 items-center justify-between mb-8">
         <div className="mb-6">
           <h1 className="text-[1.4rem] font-bold text-gray-900">
-            Welcome back, David
+            {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
           </h1>
           <p className="text-InfraMuted font-[500] text-sm mt-0.5">
             Here are your team&apos;s processes and recent activity

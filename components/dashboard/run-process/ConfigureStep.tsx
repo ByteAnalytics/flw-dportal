@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, Info } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import CustomButton from "@/components/ui/custom-button";
 import { DataSourceType, Process } from "@/types/processes";
 
@@ -38,7 +38,6 @@ const SummaryItem: React.FC<SummaryItemProps> = ({ label, value }) => (
 interface FooterActionsProps {
   onBack: () => void;
   onExecute: () => void;
-  showInfoNote?: boolean;
   backButtonText?: string;
   executeButtonText?: string;
   isSubmitting?: boolean;
@@ -48,14 +47,13 @@ interface FooterActionsProps {
 const FooterActions: React.FC<FooterActionsProps> = ({
   onBack,
   onExecute,
-  showInfoNote = true,
   backButtonText = "Back",
   executeButtonText = "Execute",
   isSubmitting = false,
   disableExecute = false,
 }) => (
   <div className="flex flex-col gap-3 pt-3 border-t border-[#E1E3E2] mt-auto">
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex">
       <button
         onClick={onBack}
         disabled={isSubmitting}
@@ -63,12 +61,6 @@ const FooterActions: React.FC<FooterActionsProps> = ({
       >
         <ArrowLeft className="w-3.5 h-3.5" /> {backButtonText}
       </button>
-
-      {showInfoNote && (
-        <div className="flex items-center gap-1.5 text-[11px] text-[#9A9E9D] sm:text-right">
-          <Info className="w-3.5 h-3.5" /> Human review required at completion
-        </div>
-      )}
     </div>
 
     <CustomButton
@@ -93,12 +85,6 @@ export const ConfigureStep: React.FC<ConfigureStepProps> = ({
   const SUMMARY_ITEMS = [
     { label: "Process", value: process.process_name },
     { label: "Data Source", value: dsLabel },
-    {
-      label: "Integrations",
-      value: process.apis?.length
-        ? process.apis.map((api) => api.name).join(", ")
-        : "None",
-    },
     {
       label: "Files Ready",
       value: process.supports_file_upload
