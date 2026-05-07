@@ -29,15 +29,15 @@ const ExecutingState: React.FC<{ processTitle: string }> = ({
   processTitle,
 }) => (
   <div className="flex flex-col items-center justify-center py-12 text-center gap-5">
-    <div className="w-14 h-14 border-[3px] border-[#F0F2EF] border-t-[#006D37] rounded-full animate-spin" />
+    <div className="w-14 h-14 border-[3px] border-[#F0F2EF] border-t-[#F5A623] rounded-full animate-spin" />
     <div>
       <h3 className="text-[16px] font-bold mb-1.5">Executing Process...</h3>
       <p className="text-[13px] text-[#9A9E9D]">{processTitle}</p>
     </div>
     <div className="w-full h-1.5 bg-[#F0F2EF] rounded-full overflow-hidden">
-      <div className="h-full bg-[#006D37] rounded-full w-[60%] transition-all duration-1000" />
+      <div className="h-full bg-[#F5A623] rounded-full w-[60%] transition-all duration-1000" />
     </div>
-    <p className="text-[12px] text-[#006D37] font-medium flex items-center gap-1.5">
+    <p className="text-[12px] text-[#F5A623] font-medium">
       ✓ Processing records...
     </p>
   </div>
@@ -82,7 +82,7 @@ const FailedHeader: React.FC<{ processTitle: string; error: string }> = ({
 
 // Reusable Stat Card Component
 const StatCard: React.FC<StatItem> = ({ label, value, green }) => (
-  <div className="bg-[#F9F9F9] rounded-[10px] p-3">
+  <div className="bg-[#F9F9F9] border border-[#E1E3E2] flex flex-col items-center rounded-[10px] p-3 text-center">
     <p className="text-[11px] text-[#9A9E9D] mb-1.5">{label}</p>
     <p
       className={`text-[18px] font-bold ${green ? "text-[#006D37]" : "text-[#0A0A0A]"}`}
@@ -112,19 +112,19 @@ const FooterActions: React.FC<FooterActionsProps> = ({
   runAnotherText = "↻ Run Another",
   dashboardText = "Dashboard",
 }) => (
-  <div className="pt-3 border-t border-[#E1E3E2]">
+  <div className="flex flex-col gap-2 pt-3 border-t border-[#E1E3E2]">
     {onExport && (
-      <div className="mb-3">
+      <div className="flex flex-col gap-1.5">
         <CustomButton
           title={isExporting ? "Exporting..." : "Export Excel"}
           onClick={onExport}
           isLoading={isExporting}
           disabled={isExporting}
           showIcon
+          icon={<Download className="w-3.5 h-3.5" />}
           iconPosition="left"
-          sideIcon={<Download className="w-3.5 h-3.5" />}
           textClassName="!text-[0.875rem] font-[600]"
-          className="w-full rounded-[8px] !h-[42px] bg-[#0F766E] hover:bg-[#115E59]"
+          className="w-full rounded-[8px] !h-[40px] !bg-white border border-[#E1E3E2] !text-[#5B5F5E] hover:!bg-[#F3F3F3] hover:!text-[#0A0A0A]"
         />
         {lastExportFilename && (
           <p className="text-[11px] text-[#6B7280] mt-2">
@@ -134,16 +134,16 @@ const FooterActions: React.FC<FooterActionsProps> = ({
       </div>
     )}
 
-    <div className="flex gap-2.5">
+    <div className="flex flex-col gap-2.5 sm:flex-row">
       <CustomButton
         title={runAnotherText}
         onClick={onRunAnother}
         textClassName="!text-[0.875rem] font-[600]"
-        className="flex-1 rounded-[8px] !h-[42px] bg-[#006D37] hover:bg-[#D4911A]"
+        className="flex-1 rounded-[8px] !h-[40px] !bg-[#F5A623] hover:!bg-[#D4911A] hover:!text-white"
       />
       <button
         onClick={onDashboard}
-        className="flex-1 bg-white border border-[#E1E3E2] text-[#5B5F5E] font-medium text-[13px] rounded-[8px] py-2.5 flex items-center justify-center gap-1.5 hover:bg-[#F3F3F3]"
+        className="flex-1 bg-white border border-[#E1E3E2] text-[#5B5F5E] font-medium text-[13px] rounded-[8px] h-[40px] flex items-center justify-center gap-1.5 hover:bg-[#F3F3F3]"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> {dashboardText}
       </button>
@@ -236,7 +236,7 @@ export const ExecuteStep: React.FC<ExecuteStepProps> = ({
         ))}
       </div>
 
-      <div className="bg-[#F9F9F9] rounded-[10px] p-3.5">
+      <div className="bg-white border border-[#E1E3E2] rounded-[10px] p-3.5">
         <p className="text-[12px] font-semibold text-[#111827] mb-2">
           Result payload
         </p>

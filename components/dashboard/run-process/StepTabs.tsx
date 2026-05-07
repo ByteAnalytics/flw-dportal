@@ -19,7 +19,7 @@ export const StepTabs: React.FC<StepTabsProps> = ({ step, onStepClick }) => {
   const currentIndex = TABS.findIndex((t) => t.key === step);
 
   return (
-    <div className="flex border-b border-[#E1E3E2] -mx-1">
+    <div className="grid grid-cols-3 border border-[#E1E3E2] -mx-1">
       {TABS.map((tab, i) => {
         const isDone = i < currentIndex;
         const isActive = tab.key === step;
@@ -31,11 +31,11 @@ export const StepTabs: React.FC<StepTabsProps> = ({ step, onStepClick }) => {
             onClick={() => isDone && onStepClick(tab.key)}
             disabled={isDisabled}
             className={cn(
-              "px-3 py-2.5 text-[13px] font-medium flex items-center gap-1.5 border-b-2 -mb-px transition-colors whitespace-nowrap",
+              "px-3 py-2.5 text-[13px] font-medium flex items-center justify-center gap-1.5 border-b-2 -mb-px transition-colors whitespace-nowrap",
               isActive
-                ? "text-[#006D37] border-[#E8A020]"
+                ? "text-[#0A0A0A] border-[#E8A020] bg-[#EAA945]/10"
                 : isDone
-                  ? "text-[#006D37] border-transparent cursor-pointer"
+                  ? "text-[#2fb344] border-[#2fb344] cursor-pointer"
                   : "text-[#C0C4C3] border-transparent cursor-default",
             )}
           >

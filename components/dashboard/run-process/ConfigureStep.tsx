@@ -54,27 +54,29 @@ const FooterActions: React.FC<FooterActionsProps> = ({
   isSubmitting = false,
   disableExecute = false,
 }) => (
-  <div className="flex items-center justify-between pt-3 border-t border-[#E1E3E2] mt-auto">
-    <button
-      onClick={onBack}
-      disabled={isSubmitting}
-      className="flex items-center gap-1.5 bg-white border border-[#E1E3E2] rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-[#5B5F5E] hover:bg-[#F3F3F3] disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      <ArrowLeft className="w-3.5 h-3.5" /> {backButtonText}
-    </button>
+  <div className="flex flex-col gap-3 pt-3 border-t border-[#E1E3E2] mt-auto">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <button
+        onClick={onBack}
+        disabled={isSubmitting}
+        className="flex items-center justify-center gap-1.5 bg-white border border-[#E1E3E2] rounded-[10px] px-4 py-2.5 text-[13px] font-medium text-[#5B5F5E] hover:bg-[#F3F3F3] disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" /> {backButtonText}
+      </button>
 
-    {showInfoNote && (
-      <div className="flex items-center gap-1.5 text-[11px] text-[#9A9E9D]">
-        <Info className="w-3.5 h-3.5" /> Human review required at completion
-      </div>
-    )}
+      {showInfoNote && (
+        <div className="flex items-center gap-1.5 text-[11px] text-[#9A9E9D] sm:text-right">
+          <Info className="w-3.5 h-3.5" /> Human review required at completion
+        </div>
+      )}
+    </div>
 
     <CustomButton
       title={isSubmitting ? "Executing..." : executeButtonText}
       onClick={onExecute}
       disabled={isSubmitting || disableExecute}
       textClassName="!text-[0.875rem] font-[600]"
-      className="rounded-[8px] !h-[38px] min-w-[110px] bg-[#006D37] hover:bg-[#D4911A] disabled:opacity-50"
+      className="w-full rounded-[8px] !h-[40px] !bg-[#F5A623] hover:!bg-[#D4911A] hover:!text-white disabled:opacity-50"
     />
   </div>
 );
@@ -109,16 +111,16 @@ export const ConfigureStep: React.FC<ConfigureStepProps> = ({
     !process.supports_file_upload || selectedFiles.length > 0;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="bg-[#F9F9F9] rounded-[10px] p-3.5 text-[12px] text-[#7A7E7D] leading-relaxed">
+    <div className="flex flex-col gap-4 h-full">
+      <div className="bg-[#EFF4FF] rounded-[10px] border border-[#2E5DB0]/20 p-3.5 text-[13px] text-[#2E5DB0] leading-relaxed">
         {process.description}
       </div>
 
-      <div className="bg-[#F3F3F3] rounded-[10px] p-3.5">
+      <div className="bg-[#F9F9F9] rounded-[10px] border border-[#E1E3E2] p-3.5">
         <p className="text-[10px] font-bold text-[#9A9E9D] uppercase tracking-wider mb-3">
           Execution Summary
         </p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           {SUMMARY_ITEMS.map((item) => (
             <SummaryItem
               key={item.label}
@@ -130,8 +132,8 @@ export const ConfigureStep: React.FC<ConfigureStepProps> = ({
       </div>
 
       {process.supports_file_upload && selectedFiles.length > 0 && (
-        <div className="text-[10px] text-[#9A9E9D] px-1">
-          <p className="font-semibold text-[#6B7280] mb-1">Files queued</p>
+        <div className="rounded-[10px] bg-white border border-[#E1E3E2] p-3 text-[11px] text-[#6B7280]">
+          <p className="font-semibold text-[#374151] mb-2">Files queued</p>
           <div className="space-y-1">
             {selectedFiles.map((file) => (
               <p key={`${file.name}-${file.size}`}>• {file.name}</p>
@@ -141,7 +143,7 @@ export const ConfigureStep: React.FC<ConfigureStepProps> = ({
       )}
 
       {process.supports_file_upload && !selectedFiles.length && (
-        <div className="rounded-[10px] bg-[#FFF7ED] px-3.5 py-3 text-[12px] text-[#B45309]">
+        <div className="rounded-[10px] bg-[#FFF7ED] border border-[#F5C98A] px-3.5 py-3 text-[12px] text-[#B45309]">
           Upload a file before executing this process.
         </div>
       )}
