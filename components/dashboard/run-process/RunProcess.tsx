@@ -13,6 +13,8 @@ import { ConfigureStep } from "./ConfigureStep";
 import { ExecuteStep } from "./ExecuteStep";
 import { StepTabs } from "@/components/dashboard/run-process/StepTabs";
 import { ProcessCard } from "../overview/ProcessCard";
+import { MccClassificationPanel } from "./MccClassificationPanel";
+import { getProcessDisplayName } from "@/lib/process-display";
 
 const RunProcess = () => {
   const {
@@ -51,6 +53,7 @@ const RunProcess = () => {
     if (selectedCategory === "all") return true;
     return p.categoryType === selectedCategory;
   });
+  const isMccClassification = selectedProcess?.id === "mcc_classification";
 
   const statusDropdownItems: DropdownItem[] = STATUS_OPTIONS.map((stat) => ({
     label: stat.label,
@@ -141,7 +144,7 @@ const RunProcess = () => {
       {/* Sheet */}
       {selectedProcess && (
         <SheetWrapper
-          title={selectedProcess.process_name}
+          title={getProcessDisplayName(selectedProcess)}
           open={isSheetOpen}
           setOpen={handleSheetClose}
           SheetContentClassName="sm:max-w-[500px] mb-4 px-0 bg-white"
@@ -152,45 +155,56 @@ const RunProcess = () => {
               {selectedProcess.frequency}
             </span>
 
-            <StepTabs step={step} onStepClick={setStep} />
-
-            <div className="flex-1 pt-5 pb-[1.5rem] px-4">
-              {step === "datasource" && (
-                <DataSourceStep
+            {isMccClassification ? (
+              <div className="flex-1 pb-[1.5rem] px-4">
+                <MccClassificationPanel
                   process={selectedProcess}
-                  dataSource={dataSource}
-                  setDataSource={setDataSource}
-                  selectedFiles={selectedFiles}
-                  setSelectedFiles={setSelectedFiles}
-                  onContinue={() => setStep("configure")}
-                />
-              )}
-              {step === "configure" && (
-                <ConfigureStep
-                  process={selectedProcess}
-                  dataSource={dataSource}
-                  selectedFiles={selectedFiles}
-                  isExecuting={isExecuting}
-                  onBack={() => setStep("datasource")}
-                  onExecute={startExecute}
-                />
-              )}
-              {step === "execute" && (
-                <ExecuteStep
-                  process={selectedProcess}
-                  execPhase={execPhase}
-                  result={executionResult}
-                  error={executionError}
-                  lastExportFilename={lastExportFilename}
-                  isExporting={isExporting}
-                  onExport={
-                    selectedProcess.supports_export ? handleExport : undefined
-                  }
-                  onRunAnother={handleRunAnother}
                   onDashboard={handleDashboard}
                 />
-              )}
-            </div>
+              </div>
+            ) : (
+              <>
+                <StepTabs step={step} onStepClick={setStep} />
+
+                <div className="flex-1 pt-5 pb-[1.5rem] px-4">
+                  {step === "datasource" && (
+                    <DataSourceStep
+                      process={selectedProcess}
+                      dataSource={dataSource}
+                      setDataSource={setDataSource}
+                      selectedFiles={selectedFiles}
+                      setSelectedFiles={setSelectedFiles}
+                      onContinue={() => setStep("configure")}
+                    />
+                  )}
+                  {step === "configure" && (
+                    <ConfigureStep
+                      process={selectedProcess}
+                      dataSource={dataSource}
+                      selectedFiles={selectedFiles}
+                      isExecuting={isExecuting}
+                      onBack={() => setStep("datasource")}
+                      onExecute={startExecute}
+                    />
+                  )}
+                  {step === "execute" && (
+                    <ExecuteStep
+                      process={selectedProcess}
+                      execPhase={execPhase}
+                      result={executionResult}
+                      error={executionError}
+                      lastExportFilename={lastExportFilename}
+                      isExporting={isExporting}
+                      onExport={
+                        selectedProcess.supports_export ? handleExport : undefined
+                      }
+                      onRunAnother={handleRunAnother}
+                      onDashboard={handleDashboard}
+                    />
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </SheetWrapper>
       )}

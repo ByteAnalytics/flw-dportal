@@ -20,7 +20,7 @@ import { useProcessManagement } from "@/hooks/use-processes";
 import { Process, ProcessApi } from "@/types/processes";
 
 const EFFORT_OPTIONS = ["Low", "Medium", "High"];
-const FREQUENCY_OPTIONS = ["Daily", "Weekly", "Monthly", "Quarterly"];
+const FREQUENCY_OPTIONS = ["Daily", "Weekly", "Monthly", "Quarterly", "On demand"];
 
 const TeamBadge: React.FC<{ name: string }> = ({ name }) => {
   const c = TEAM_COLORS[name] ?? { text: "text-[#374151]", bg: "bg-[#F3F4F6]" };
@@ -60,9 +60,8 @@ const ProcessManagement = () => {
     setEffortFilter,
     frequencyFilter,
     setFrequencyFilter,
-    data,
+    processes,
     isLoading,
-    refetch,
     teamFilterOptions,
     hasActiveFilters,
     resetFilters,
@@ -91,8 +90,6 @@ const ProcessManagement = () => {
   ];
 
   const rows = useMemo(() => {
-    const processes = ((data as any)?.data ||
-      (Array.isArray(data) ? data : [])) as Process[];
     return processes.map((process: Process) => ({
       name: (
         <div>
@@ -145,7 +142,7 @@ const ProcessManagement = () => {
         </button>
       ),
     }));
-  }, [data]);
+  }, [processes, setSelectedProcessId]);
 
   return (
     <div>

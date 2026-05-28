@@ -45,6 +45,7 @@ export const CATEGORY_STYLES: Record<string, string> = {
   refunds: "bg-[#E3EFF9] text-[#1E4E8C]",
   reconciliation: "bg-[#E8F7EF] text-[#006D37]",
   reporting: "bg-[#EFF4FF] text-[#2E5DB0]",
+  compliance: "bg-[#FFF7ED] text-[#B45309]",
   other: "bg-[#F3F3F3] text-[#5B5F5E]",
 };
 

@@ -1,4 +1,9 @@
-export type ProcessFrequency = "Daily" | "Weekly" | "Monthly" | "Quarterly";
+export type ProcessFrequency =
+  | "Daily"
+  | "Weekly"
+  | "Monthly"
+  | "Quarterly"
+  | "On demand";
 export type ProcessEffort = "Low" | "Medium" | "High";
 export type ProcessStatus = "active" | "all" | "draft" | "archived";
 
@@ -10,7 +15,8 @@ export type ProcessCategory =
   | "all"
   | "dispute"
   | "reconciliation"
-  | "reporting";
+  | "reporting"
+  | "compliance";
 
 export interface Process {
   id: string;

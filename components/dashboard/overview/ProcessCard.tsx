@@ -4,6 +4,7 @@ import React from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_STYLES, ICON_MAP } from "@/constants/data";
+import { getProcessDisplayName } from "@/lib/process-display";
 import { Process } from "@/types/processes";
 
 interface ProcessCardProps {
@@ -16,7 +17,7 @@ export const ProcessCard: React.FC<ProcessCardProps> = ({ process, onRun }) => {
     <div className="bg-white border border-[#E1E3E2] rounded-[16px] p-5 hover:border-[#E8A020] hover:shadow-sm transition-all">
       <div className="flex items-start justify-between gap-2 mb-2">
         <h3 className="text-[14px] font-bold text-[#0A0A0A] leading-snug flex-1">
-          {process.process_name}
+          {getProcessDisplayName(process)}
         </h3>
         <span className="bg-[#E8F0FF] text-[#2E5DB0] text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap">
           {process.frequency}

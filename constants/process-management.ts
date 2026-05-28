@@ -15,6 +15,7 @@ export const frequencyOptions = [
   { label: "Weekly", value: "Weekly" },
   { label: "Monthly", value: "Monthly" },
   { label: "Quarterly", value: "Quarterly" },
+  { label: "On demand", value: "On demand" },
 ];
 
 export const effortOptions = [
@@ -29,6 +30,7 @@ export const filterFrequencyOptions = [
   { label: "Weekly", value: "Weekly" },
   { label: "Monthly", value: "Monthly" },
   { label: "Quarterly", value: "Quarterly" },
+  { label: "On demand", value: "On demand" },
 ];
 
 export const filterEffortOptions = [
@@ -49,4 +51,5 @@ export const FREQUENCY_BADGE_STYLES: Record<string, string> = {
   Weekly: "bg-[#F3E8FF] text-[#7C3AED]",
   Monthly: "bg-[#FEF9C3] text-[#854D0E]",
   Quarterly: "bg-[#FFEDD5] text-[#9A3412]",
+  "On demand": "bg-[#F3F4F6] text-[#374151]",
 };

@@ -3,6 +3,7 @@ export const CATEGORY_OPTIONS = [
   { label: "Dispute Management", value: "dispute" },
   { label: "Reconciliation", value: "reconciliation" },
   { label: "Reporting", value: "reporting" },
+  { label: "Compliance", value: "compliance" },
 ];
 
 export const STATUS_OPTIONS = [
