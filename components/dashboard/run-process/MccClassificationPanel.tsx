@@ -458,12 +458,18 @@ const StreamingRationale: React.FC<{ text: string }> = ({ text }) => {
     <p
       ref={textRef}
       aria-label={text}
-      className="grid border-l-2 border-[#2E5DB0] pl-2 text-[12px] leading-relaxed text-[#374151]"
+      className="grid min-w-0 max-w-full border-l-2 border-[#2E5DB0] pl-2 text-[12px] leading-relaxed text-[#374151]"
     >
-      <span aria-hidden className="invisible col-start-1 row-start-1">
+      <span
+        aria-hidden
+        className="invisible col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words"
+      >
         {text}
       </span>
-      <span aria-hidden className="col-start-1 row-start-1">
+      <span
+        aria-hidden
+        className="col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words"
+      >
         {visibleText}
         {isStreaming && (
           <span className="ml-0.5 inline-block h-3 w-px translate-y-0.5 bg-[#2E5DB0]" />
@@ -490,25 +496,31 @@ const MCCRow: React.FC<{
 }) => (
   <details
     open={primary}
-    className={`rounded-[10px] border ${
+    className={`min-w-0 overflow-hidden rounded-[10px] border ${
       primary ? "border-[#006D37]/25 bg-[#F0FDF4]" : "border-[#E1E3E2] bg-white"
     }`}
   >
-    <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5">
-      <span className="min-w-[52px] text-[20px] font-[800] leading-none text-[#111827]">
-        {result.code}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-[12px] font-[800] text-[#374151]">
-        {result.name}
-      </span>
-      {result.restricted && <Chip tone="red">Restricted</Chip>}
-      <Chip tone={primary ? "green" : "blue"}>{confidencePct(result.confidence)}</Chip>
-      <span className="text-[10px] font-[800] uppercase text-[#6B7280]">
-        {label}
-      </span>
+    <summary className="grid cursor-pointer list-none gap-2 px-3 py-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-[800] uppercase text-[#6B7280]">
+          {label}
+        </span>
+        <Chip tone={primary ? "green" : "blue"}>
+          {confidencePct(result.confidence)}
+        </Chip>
+        {result.restricted && <Chip tone="red">Restricted</Chip>}
+      </div>
+      <div className="grid min-w-0 grid-cols-[auto_1fr] items-start gap-3">
+        <span className="text-[24px] font-[800] leading-none text-[#111827]">
+          {result.code}
+        </span>
+        <span className="min-w-0 break-words text-[13px] font-[800] leading-snug text-[#374151]">
+          {result.name}
+        </span>
+      </div>
     </summary>
-    <div className="border-t border-[#E1E3E2]/80 px-3 py-2">
-      <div className="rounded-[8px] border border-[#2E5DB0]/15 bg-[#EFF4FF]/70 p-2">
+    <div className="min-w-0 border-t border-[#E1E3E2]/80 px-3 py-2">
+      <div className="min-w-0 rounded-[8px] border border-[#2E5DB0]/15 bg-[#EFF4FF]/70 p-2">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[10px] font-[800] uppercase text-[#2E5DB0]">
             <Sparkles className="h-3 w-3" />
@@ -727,7 +739,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
   }, [classificationId, openSavedClassification]);
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-w-0 flex-col gap-4">
       {inputSummary && !isInputEditorOpen && (
         <div className="rounded-[10px] border border-[#E1E3E2] bg-white px-3 py-2.5">
           <div className="flex items-start justify-between gap-3">
@@ -865,7 +877,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
       </details>
 
       {result && (
-        <div className="grid gap-2.5">
+        <div className="grid min-w-0 gap-2.5">
           <div className="rounded-[10px] border border-[#E1E3E2] bg-white px-3 py-2.5">
             <div className="mb-2 flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
@@ -971,7 +983,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
                             href={url}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded-full bg-white px-2 py-0.5 text-[10px] font-[800] text-[#2E5DB0] hover:bg-[#EFF4FF]"
+                            className="max-w-full break-all rounded-full bg-white px-2 py-0.5 text-[10px] font-[800] text-[#2E5DB0] hover:bg-[#EFF4FF]"
                           >
                             {url}
                           </a>

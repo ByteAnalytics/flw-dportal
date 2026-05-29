@@ -27,8 +27,13 @@ export default function RootLayout({
   const env = EnvironmentHelper.getCurrent();
 
   return (
-    <html lang="en" className={`environment-${env}`} data-environment={env}>
-      <body className="antialiased text-bl-base">
+    <html
+      lang="en"
+      className={`environment-${env}`}
+      data-environment={env}
+      suppressHydrationWarning
+    >
+      <body className="antialiased text-bl-base" suppressHydrationWarning>
         <NextTopLoader color="#AFEB2B" showSpinner={false} />
         <Suspense fallback={<div></div>}>
           <QueryProvider>
