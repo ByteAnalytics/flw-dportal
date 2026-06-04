@@ -33,6 +33,7 @@ interface MCCResult {
 interface CustomerProfile {
   mid: string;
   customer_name?: string | null;
+  business_description?: string | null;
   sign_up_date?: string | null;
   country_description?: string | null;
   found: boolean;
@@ -59,6 +60,7 @@ interface MCCClassificationOutput {
   business_name?: string | null;
   customer?: CustomerProfile | null;
   evidence?: EvidenceSummary | null;
+  input_meta?: Record<string, unknown> | null;
   candidate_mccs: MCCCandidate[];
   primary_mcc: MCCResult | null;
   secondary_mccs: MCCResult[] | null;
@@ -76,18 +78,20 @@ interface ClassificationSaveResponse {
   id: string;
   saved: boolean;
   saved_at: string;
+  updated: boolean;
+  update_date?: string | null;
 }
 
 interface MCCClassificationHistoryItem {
   id: string;
   mid: string;
-  business_name?: string | null;
-  customer_name?: string | null;
+  merchant_name: string;
   primary_mcc_code: string;
   primary_mcc_name: string;
   primary_mcc_confidence: number;
-  status: string;
+  restricted_flag: boolean;
   saved_at: string;
+  update_date?: string | null;
   classified_at: string;
 }
 
@@ -143,6 +147,9 @@ const splitAdditionalUrls = (value: string) =>
 
 const saveEndpointFor = (runEndpoint?: string | null) =>
   runEndpoint?.replace(/\/classify$/, "/classifications") ?? null;
+
+const customerEndpointFor = (runEndpoint?: string | null) =>
+  runEndpoint?.replace(/\/classify$/, "/customers") ?? null;
 
 const detailEndpointFor = (historyEndpoint: string, id: string) =>
   `${historyEndpoint}/${id}`;
@@ -483,6 +490,8 @@ const MCCRow: React.FC<{
   result: MCCResult;
   label: string;
   primary?: boolean;
+  selected?: boolean;
+  onSelect?: (code: string) => void;
   reviewRecommended?: boolean;
   evidenceLinks?: RationaleEvidenceLink[];
   onOpenEvidence: (targetId: string) => void;
@@ -490,25 +499,51 @@ const MCCRow: React.FC<{
   result,
   label,
   primary,
+  selected,
+  onSelect,
   reviewRecommended,
   evidenceLinks = [],
   onOpenEvidence,
 }) => (
   <details
-    open={primary}
+    open={primary || selected}
     className={`min-w-0 overflow-hidden rounded-[10px] border ${
-      primary ? "border-[#006D37]/25 bg-[#F0FDF4]" : "border-[#E1E3E2] bg-white"
+      selected
+        ? "border-[#006D37]/35 bg-[#F0FDF4]"
+        : primary
+          ? "border-[#006D37]/25 bg-[#F0FDF4]"
+          : "border-[#E1E3E2] bg-white"
     }`}
   >
     <summary className="grid cursor-pointer list-none gap-2 px-3 py-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-[800] uppercase text-[#6B7280]">
-          {label}
-        </span>
-        <Chip tone={primary ? "green" : "blue"}>
-          {confidencePct(result.confidence)}
-        </Chip>
-        {result.restricted && <Chip tone="red">Restricted</Chip>}
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-[800] uppercase text-[#6B7280]">
+            {label}
+          </span>
+          <Chip tone={selected || primary ? "green" : "blue"}>
+            {confidencePct(result.confidence)}
+          </Chip>
+          {selected && <Chip tone="green">Selected</Chip>}
+          {result.restricted && <Chip tone="red">Restricted</Chip>}
+        </div>
+        {onSelect && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onSelect(result.code);
+            }}
+            className={`h-[26px] shrink-0 rounded-[8px] border px-2 text-[11px] font-[800] transition ${
+              selected
+                ? "border-[#006D37]/20 bg-[#DCFCE7] text-[#166534]"
+                : "border-[#D7E2FF] bg-white text-[#2E5DB0] hover:bg-[#EFF4FF]"
+            }`}
+          >
+            {selected ? "Selected" : "Select"}
+          </button>
+        )}
       </div>
       <div className="grid min-w-0 grid-cols-[auto_1fr] items-start gap-3">
         <span className="text-[24px] font-[800] leading-none text-[#111827]">
@@ -565,24 +600,46 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
   const [form, setForm] = useState<MCCFormState>(initialForm);
   const [result, setResult] = useState<MCCClassificationOutput | null>(null);
   const [history, setHistory] = useState<MCCClassificationHistoryItem[]>([]);
+  const [customerLookup, setCustomerLookup] = useState<CustomerProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [customerLookupError, setCustomerLookupError] = useState<string | null>(null);
+  const [selectedMccCode, setSelectedMccCode] = useState<string | null>(null);
+  const [saveConflict, setSaveConflict] = useState(false);
+  const [restrictedAcknowledged, setRestrictedAcknowledged] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [isSavedDetailLoading, setIsSavedDetailLoading] = useState(false);
+  const [isCustomerLookupLoading, setIsCustomerLookupLoading] = useState(false);
   const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);
   const [isInputEditorOpen, setIsInputEditorOpen] = useState(true);
+  const lastPrefilledDescription = useRef<string | null>(null);
+  const latestForm = useRef(form);
 
   const saveEndpoint = saveEndpointFor(process.run_endpoint);
+  const customerEndpoint = customerEndpointFor(process.run_endpoint);
   const classificationId = searchParams.get("classification");
-  const hasMerchantSignal = Boolean(
-    form.business_url.trim() || form.business_description.trim(),
-  );
   const requiredFieldsReady = useMemo(
-    () => Boolean(form.mid.trim() && hasMerchantSignal),
-    [form.mid, hasMerchantSignal],
+    () =>
+      Boolean(
+        form.mid.trim() &&
+          form.business_url.trim() &&
+          form.business_description.trim(),
+      ),
+    [form.business_description, form.business_url, form.mid],
+  );
+  const mccOptions = useMemo(() => {
+    if (!result?.primary_mcc) return [];
+    return [result.primary_mcc, ...(result.secondary_mccs ?? [])].filter(Boolean);
+  }, [result]);
+  const selectedMcc = useMemo(
+    () =>
+      mccOptions.find((option) => option.code === selectedMccCode) ??
+      mccOptions[0] ??
+      null,
+    [mccOptions, selectedMccCode],
   );
   const inputSummary = useMemo(
     () => (result ? inputSummaryFor(result) : null),
@@ -592,18 +649,24 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
     if (!result) return [];
 
     const visibleCodes = new Set<string>();
-    if (result.primary_mcc?.code) {
-      visibleCodes.add(result.primary_mcc.code);
-    }
+    mccOptions.forEach((option) => visibleCodes.add(option.code));
 
     return result.candidate_mccs.filter((candidate) =>
       visibleCodes.has(candidate.code),
     );
-  }, [result]);
+  }, [mccOptions, result]);
 
   const updateField = (name: keyof MCCFormState, value: string) => {
     setForm((current) => ({ ...current, [name]: value }));
+    if (name === "mid") {
+      setCustomerLookup(null);
+      setCustomerLookupError(null);
+    }
   };
+
+  useEffect(() => {
+    latestForm.current = form;
+  }, [form]);
 
   const openEvidence = useCallback((targetId: string) => {
     setIsEvidenceOpen(true);
@@ -614,6 +677,58 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
       });
     }, 0);
   }, []);
+
+  useEffect(() => {
+    const mid = form.mid.trim();
+    if (!customerEndpoint || !mid || !isInputEditorOpen) {
+      setIsCustomerLookupLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setIsCustomerLookupLoading(true);
+      setCustomerLookupError(null);
+
+      try {
+        const response = await apiClient.get<CustomerProfile>(
+          `${customerEndpoint}/${encodeURIComponent(mid)}`,
+        );
+        if (cancelled) return;
+
+        setCustomerLookup(response.data);
+        const dbDescription = response.data.business_description?.trim();
+        const currentDescription = latestForm.current.business_description.trim();
+        const canPrefill =
+          dbDescription &&
+          (!currentDescription ||
+            currentDescription === lastPrefilledDescription.current);
+
+        if (canPrefill) {
+          lastPrefilledDescription.current = dbDescription;
+          setForm((current) => ({
+            ...current,
+            business_description: dbDescription,
+          }));
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setCustomerLookup(null);
+        setCustomerLookupError(
+          extractErrorMessage(err, "Unable to resolve MID from customer records."),
+        );
+      } finally {
+        if (!cancelled) {
+          setIsCustomerLookupLoading(false);
+        }
+      }
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [customerEndpoint, form.mid, isInputEditorOpen]);
 
   const refreshHistory = useCallback(async () => {
     if (!saveEndpoint) return;
@@ -641,6 +756,9 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
           detailEndpointFor(saveEndpoint, id),
         );
         setResult(response.data);
+        setSelectedMccCode(response.data.primary_mcc?.code ?? null);
+        setSaveConflict(false);
+        setRestrictedAcknowledged(false);
         setIsEvidenceOpen(false);
         setIsInputEditorOpen(false);
         if (syncUrl) {
@@ -662,6 +780,11 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
     setResult(null);
     setError(null);
     setSaveError(null);
+    setCustomerLookup(null);
+    setCustomerLookupError(null);
+    setSelectedMccCode(null);
+    setSaveConflict(false);
+    setRestrictedAcknowledged(false);
     setIsEvidenceOpen(false);
     setIsInputEditorOpen(true);
   };
@@ -673,8 +796,10 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
     setError(null);
     setSaveError(null);
     setResult(null);
+    setSelectedMccCode(null);
+    setSaveConflict(false);
+    setRestrictedAcknowledged(false);
     setIsEvidenceOpen(false);
-    setIsInputEditorOpen(true);
 
     try {
       const additionalUrls = splitAdditionalUrls(form.additional_urls);
@@ -682,12 +807,13 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
         process.run_endpoint,
         {
           mid: form.mid.trim(),
-          business_url: form.business_url.trim() || undefined,
-          business_description: form.business_description.trim() || undefined,
+          business_url: form.business_url.trim(),
+          business_description: form.business_description.trim(),
           additional_urls: additionalUrls.length > 0 ? additionalUrls : undefined,
         },
       );
       setResult(response.data);
+      setSelectedMccCode(response.data.primary_mcc?.code ?? null);
       setIsInputEditorOpen(false);
     } catch (err) {
       setError(extractErrorMessage(err, "MCC classification failed."));
@@ -696,21 +822,34 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
     }
   };
 
-  const saveClassification = async () => {
-    if (!result || !result.primary_mcc || !saveEndpoint || result.saved) return;
+  const saveClassification = async (override = false) => {
+    if (!result || !selectedMcc || !saveEndpoint || result.saved) return;
+    if (selectedMcc.restricted && !restrictedAcknowledged) {
+      setSaveError("Confirm the restricted MCC warning before saving.");
+      return;
+    }
 
     setIsSaving(true);
     setSaveError(null);
+    setSaveConflict(false);
 
     try {
       const response = await apiClient.post<ClassificationSaveResponse>(
         saveEndpoint,
-        result,
+        {
+          classification: result,
+          selected_mcc_code: selectedMcc.code,
+          override,
+        },
       );
       setResult((current) =>
         current
           ? {
               ...current,
+              primary_mcc: selectedMcc,
+              secondary_mccs: mccOptions
+                .filter((option) => option.code !== selectedMcc.code)
+                .slice(0, 3),
               saved: response.data.saved,
               saved_id: response.data.id,
               saved_at: response.data.saved_at,
@@ -723,7 +862,18 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
         { scroll: false },
       );
     } catch (err) {
-      setSaveError(extractErrorMessage(err, "Unable to save classification."));
+      const statusCode =
+        typeof err === "object" && err && "response" in err
+          ? (err as { response?: { status?: number } }).response?.status
+          : undefined;
+      if (statusCode === 409) {
+        setSaveConflict(true);
+        setSaveError(
+          "This MID already has a saved classification. Confirm override to update it.",
+        );
+      } else {
+        setSaveError(extractErrorMessage(err, "Unable to save classification."));
+      }
     } finally {
       setIsSaving(false);
     }
@@ -732,6 +882,12 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
   useEffect(() => {
     refreshHistory();
   }, [refreshHistory]);
+
+  useEffect(() => {
+    setRestrictedAcknowledged(false);
+    setSaveConflict(false);
+    setSaveError(null);
+  }, [selectedMccCode]);
 
   useEffect(() => {
     if (!classificationId) return;
@@ -788,10 +944,45 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
               required
               placeholder="2946420"
             />
+            {(isCustomerLookupLoading || customerLookup || customerLookupError) && (
+              <div
+                className={`rounded-[10px] border px-3 py-2 ${
+                  customerLookupError
+                    ? "border-[#FECACA] bg-[#FEF2F2]"
+                    : "border-[#D7E2FF] bg-white"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-[800] uppercase text-[#6B7280]">
+                      Customer record
+                    </p>
+                    <p
+                      className={`mt-0.5 min-w-0 break-words text-[12px] font-[800] ${
+                        customerLookupError ? "text-[#B91C1C]" : "text-[#111827]"
+                      }`}
+                    >
+                      {isCustomerLookupLoading
+                        ? "Resolving MID..."
+                        : customerLookupError ||
+                          customerLookup?.customer_name ||
+                          "Customer found"}
+                    </p>
+                  </div>
+                  {customerLookup?.found && <Chip tone="green">Found</Chip>}
+                </div>
+                {customerLookup?.business_description && (
+                  <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-[#6B7280]">
+                    {customerLookup.business_description}
+                  </p>
+                )}
+              </div>
+            )}
             <Field
               name="business_url"
               value={form.business_url}
               onChange={updateField}
+              required
               type="url"
               placeholder="https://merchant.example"
             />
@@ -799,6 +990,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
               name="business_description"
               value={form.business_description}
               onChange={updateField}
+              required
               multiline
               placeholder="Consumer electronics retailer selling laptops, phones, tablets, TVs, and accessories"
             />
@@ -855,18 +1047,21 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate text-[12px] font-[800] text-[#111827]">
-                      {item.business_name || item.customer_name || `MID ${item.mid}`}
+                      {item.merchant_name || `MID ${item.mid}`}
                     </span>
-                    <Chip tone="blue">
-                      {item.primary_mcc_code} | {confidencePct(item.primary_mcc_confidence)}
-                    </Chip>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {item.restricted_flag && <Chip tone="red">Restricted</Chip>}
+                      <Chip tone="blue">
+                        {item.primary_mcc_code} | {confidencePct(item.primary_mcc_confidence)}
+                      </Chip>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate text-[11px] font-[600] text-[#6B7280]">
                       {item.primary_mcc_name}
                     </span>
                     <span className="shrink-0 text-[10px] font-[700] text-[#9CA3AF]">
-                      {formatDateTime(item.saved_at)}
+                      {formatDateTime(item.update_date || item.saved_at)}
                     </span>
                   </div>
                 </button>
@@ -902,7 +1097,8 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
               <Chip tone="gray">Agent {result.agent_version}</Chip>
               {result.primary_mcc && (
                 <Chip tone="green">
-                  {result.primary_mcc.code} | {confidencePct(result.primary_mcc.confidence)}
+                  {selectedMcc?.code || result.primary_mcc.code} |{" "}
+                  {confidencePct(selectedMcc?.confidence ?? result.primary_mcc.confidence)}
                 </Chip>
               )}
             </div>
@@ -1012,21 +1208,33 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
             </details>
           )}
 
-          {result.primary_mcc ? (
+          {mccOptions.length > 0 ? (
             <div className="grid gap-1.5">
-              <p className="text-[11px] font-[800] uppercase text-[#6B7280]">
-                Recommended
-              </p>
-              <MCCRow
-                result={result.primary_mcc}
-                label="Primary"
-                primary
-                reviewRecommended={
-                  result.status === "partial" || result.primary_mcc.confidence < 0.75
-                }
-                evidenceLinks={evidenceLinksFor(result, result.primary_mcc)}
-                onOpenEvidence={openEvidence}
-              />
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-[800] uppercase text-[#6B7280]">
+                  MCC options
+                </p>
+                <span className="text-[11px] font-[700] text-[#6B7280]">
+                  {selectedMcc
+                    ? `${selectedMcc.code} will be saved`
+                    : "Highest confidence auto-selected"}
+                </span>
+              </div>
+              {mccOptions.map((option, index) => (
+                <MCCRow
+                  key={option.code}
+                  result={option}
+                  label={index === 0 ? "Recommended" : `Option ${index + 1}`}
+                  primary={index === 0}
+                  selected={(selectedMcc?.code ?? result.primary_mcc?.code) === option.code}
+                  onSelect={(code) => setSelectedMccCode(code)}
+                  reviewRecommended={
+                    result.status === "partial" || option.confidence < 0.75
+                  }
+                  evidenceLinks={evidenceLinksFor(result, option)}
+                  onOpenEvidence={openEvidence}
+                />
+              ))}
             </div>
           ) : (
             <div className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[600] text-[#B91C1C]">
@@ -1037,8 +1245,36 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
           {saveError && (
             <div className="flex gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[600] text-[#B91C1C]">
               <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span>{saveError}</span>
+              <div className="grid gap-2">
+                <span>{saveError}</span>
+                {saveConflict && (
+                  <button
+                    type="button"
+                    onClick={() => saveClassification(true)}
+                    disabled={isSaving}
+                    className="h-[30px] rounded-[8px] bg-[#B91C1C] px-3 text-[12px] font-[800] text-white transition hover:bg-[#991B1B] disabled:opacity-50"
+                  >
+                    Override existing classification
+                  </button>
+                )}
+              </div>
             </div>
+          )}
+
+          {selectedMcc?.restricted && !result.saved && (
+            <label className="flex gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[700] leading-relaxed text-[#B91C1C]">
+              <input
+                type="checkbox"
+                checked={restrictedAcknowledged}
+                onChange={(event) => setRestrictedAcknowledged(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-[#FCA5A5] text-[#B91C1C] focus:ring-[#B91C1C]"
+              />
+              <span>
+                Confirm restricted MCC {selectedMcc.code}.{" "}
+                {selectedMcc.restriction_reason ||
+                  "This classification requires enhanced compliance review."}
+              </span>
+            </label>
           )}
 
           {result.saved && (
@@ -1050,12 +1286,16 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
       )}
 
       <div className="mt-auto flex flex-col gap-2 border-t border-[#E1E3E2] pt-3">
-        {result?.primary_mcc && !result.saved && (
+        {selectedMcc && !result?.saved && (
           <CustomButton
             title={isSaving ? "Saving..." : "Save Classification"}
-            onClick={saveClassification}
+            onClick={() => saveClassification(false)}
             isLoading={isSaving}
-            disabled={isSaving || !saveEndpoint}
+            disabled={
+              isSaving ||
+              !saveEndpoint ||
+              (selectedMcc.restricted && !restrictedAcknowledged)
+            }
             icon={<SaveIcon className="h-4 w-4" />}
             showIcon
             textClassName="!text-[0.875rem] font-[700]"
