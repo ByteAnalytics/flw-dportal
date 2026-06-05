@@ -4,7 +4,6 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Navigation, Autoplay } from "swiper/modules";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -62,7 +61,6 @@ const AuthSlide: React.FC<(typeof AUTH_SLIDES)[0]> = ({
 const SignIn: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { hydrate } = useAuthStore((state) => state);
-  const router = useRouter();
 
   const form = useForm<SignInFormData>({
     resolver: zodResolver(SignInFormSchema),
@@ -89,7 +87,7 @@ const SignIn: React.FC = () => {
 
       hydrate(user, null, null);
       toast.success(extractSuccessMessage(response));
-      router.push("/dashboard");
+      window.location.assign("/dashboard");
     } catch (err: any) {
       toast.error(extractErrorMessage(err));
     } finally {

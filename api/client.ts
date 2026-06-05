@@ -5,7 +5,35 @@ import { getCsrfTokenCookie } from "@/api/cookie-auth";
 import { useAuthStore } from "@/stores/auth-store";
 import { EnvironmentHelper } from "@/lib/environment-utils";
 
-const API_BASE = EnvironmentHelper.getApiBaseUrl();
+const localHosts = new Set(["localhost", "127.0.0.1", "0.0.0.0"]);
+
+const resolveApiBaseUrl = () => {
+  const apiBaseUrl = EnvironmentHelper.getApiBaseUrl();
+
+  if (typeof window === "undefined") {
+    return apiBaseUrl;
+  }
+
+  try {
+    const apiUrl = new URL(apiBaseUrl);
+    const browserHost = window.location.hostname;
+
+    if (
+      localHosts.has(apiUrl.hostname) &&
+      localHosts.has(browserHost) &&
+      apiUrl.hostname !== browserHost
+    ) {
+      apiUrl.hostname = browserHost;
+      return apiUrl.toString().replace(/\/$/, "");
+    }
+  } catch {
+    return apiBaseUrl;
+  }
+
+  return apiBaseUrl;
+};
+
+const API_BASE = resolveApiBaseUrl();
 
 const apiClient = axios.create({
   baseURL: API_BASE,
