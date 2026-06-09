@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import axios from "axios";
 import apiClient from "@/api/client";
 import { getAuthSessionFlag } from "@/api/cookie-auth";
 import { useAuthStore } from "@/stores/auth-store";
@@ -18,11 +19,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const response = await apiClient.get("/users/me");
+        const response = await apiClient.get("/auth/users/me");
         const user = response.data?.data || response.data;
         hydrate(user, null, null);
       } catch (error) {
-        console.error("Auth hydration failed:", error);
+        if (
+          !axios.isAxiosError(error) ||
+          ![401, 403, 404].includes(error.response?.status ?? 0)
+        ) {
+          console.warn("Auth hydration failed:", error);
+        }
         hydrate(null, null, null);
       }
     }

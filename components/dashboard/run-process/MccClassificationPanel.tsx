@@ -553,6 +553,15 @@ const MCCRow: React.FC<{
           {result.name}
         </span>
       </div>
+      {result.restricted && (
+        <div className="flex min-w-0 items-start gap-2 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-2 py-1.5 text-[11px] font-[700] leading-snug text-[#B91C1C]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <span className="min-w-0 break-words">
+            Restricted MCC: requires enhanced compliance review before use.
+            {result.restriction_reason ? ` ${result.restriction_reason}` : ""}
+          </span>
+        </div>
+      )}
     </summary>
     <div className="min-w-0 border-t border-[#E1E3E2]/80 px-3 py-2">
       <div className="min-w-0 rounded-[8px] border border-[#2E5DB0]/15 bg-[#EFF4FF]/70 p-2">
