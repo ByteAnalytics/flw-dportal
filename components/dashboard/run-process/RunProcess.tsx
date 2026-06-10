@@ -132,11 +132,7 @@ const RunProcess = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredProcesses.map((p) => (
-            <ProcessCard
-              key={p.id}
-              process={p}
-              onRun={() => handleRun(p.id)}
-            />
+            <ProcessCard key={p.id} process={p} onRun={() => handleRun(p.id)} />
           ))}
         </div>
       )}
@@ -147,8 +143,12 @@ const RunProcess = () => {
           title={getProcessDisplayName(selectedProcess)}
           open={isSheetOpen}
           setOpen={handleSheetClose}
-          SheetContentClassName="sm:max-w-[500px] mb-4 px-0 bg-white"
-          headerClassName="px-4"
+          SheetContentClassName={
+            isMccClassification
+              ? "w-[calc(100vw-1rem)] sm:w-[min(96vw,1180px)] sm:max-w-none mb-4 px-0 bg-white"
+              : "sm:max-w-[500px] mb-4 px-0 bg-white"
+          }
+          headerClassName={isMccClassification ? "px-4 lg:px-6" : "px-4"}
         >
           <div className="flex flex-col h-full pb-4">
             <span className="bg-[#E8F0FF] w-fit text-[#2E5DB0] text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-block mb-4">
@@ -156,7 +156,7 @@ const RunProcess = () => {
             </span>
 
             {isMccClassification ? (
-              <div className="flex-1 pb-[1.5rem] px-4">
+              <div className="flex-1 pb-[1.5rem] px-4 lg:px-6">
                 <MccClassificationPanel
                   process={selectedProcess}
                   onDashboard={handleDashboard}
@@ -196,7 +196,9 @@ const RunProcess = () => {
                       lastExportFilename={lastExportFilename}
                       isExporting={isExporting}
                       onExport={
-                        selectedProcess.supports_export ? handleExport : undefined
+                        selectedProcess.supports_export
+                          ? handleExport
+                          : undefined
                       }
                       onRunAnother={handleRunAnother}
                       onDashboard={handleDashboard}

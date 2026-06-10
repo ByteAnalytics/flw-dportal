@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -43,8 +49,38 @@ interface EvidenceSummary {
   customer_summary?: string | null;
   input_description?: string | null;
   website_summary?: string | null;
+  sources?: EvidenceSource[];
   fetched_urls: string[];
   failed_urls: string[];
+}
+
+interface EvidenceSource {
+  index: number;
+  url: string;
+  title?: string | null;
+  summary: string;
+  extracted_fields?: string[];
+}
+
+interface BusinessProfile {
+  business_description?: string | null;
+  products_and_services?: string[];
+  current_customers?: string[];
+  limitations?: string[];
+}
+
+interface SourceAssessment {
+  source_index: number;
+  url?: string | null;
+  title?: string | null;
+  summary: string;
+  relevance?: string | null;
+}
+
+interface ResearchCheck {
+  name: string;
+  status: "passed" | "partial" | "failed";
+  summary: string;
 }
 
 interface MCCCandidate {
@@ -60,6 +96,9 @@ interface MCCClassificationOutput {
   business_name?: string | null;
   customer?: CustomerProfile | null;
   evidence?: EvidenceSummary | null;
+  business_profile?: BusinessProfile | null;
+  source_assessments?: SourceAssessment[];
+  research_checks?: ResearchCheck[];
   input_meta?: Record<string, unknown> | null;
   candidate_mccs: MCCCandidate[];
   primary_mcc: MCCResult | null;
@@ -190,8 +229,18 @@ const Field: React.FC<{
   type?: string;
   placeholder?: string;
   multiline?: boolean;
-}> = ({ name, value, onChange, required, type = "text", placeholder, multiline }) => (
-  <label className="grid gap-1.5">
+  className?: string;
+}> = ({
+  name,
+  value,
+  onChange,
+  required,
+  type = "text",
+  placeholder,
+  multiline,
+  className,
+}) => (
+  <label className={`grid gap-1.5 ${className ?? ""}`}>
     <span className="text-[12px] font-[700] text-[#374151]">
       {fieldLabels[name]} {required ? "*" : ""}
     </span>
@@ -227,7 +276,9 @@ const Chip: React.FC<{
   }[tone];
 
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[11px] font-[800] ${styles}`}>
+    <span
+      className={`rounded-full px-2 py-0.5 text-[11px] font-[800] ${styles}`}
+    >
       {children}
     </span>
   );
@@ -258,7 +309,10 @@ const inputSummaryFor = (result: MCCClassificationOutput) => {
   ].filter(Boolean);
 
   return {
-    title: result.business_name || result.customer?.customer_name || `MID ${result.mid}`,
+    title:
+      result.business_name ||
+      result.customer?.customer_name ||
+      `MID ${result.mid}`,
     signals,
     detail:
       evidence?.input_description ||
@@ -303,6 +357,15 @@ const evidenceLinksFor = (
       detail: evidence.website_summary,
     });
   }
+
+  evidence?.sources?.slice(0, 2).forEach((source) => {
+    links.push({
+      targetId: `mcc-evidence-source-${source.index}`,
+      label: `Source ${source.index}`,
+      source: source.title || source.url,
+      detail: source.summary,
+    });
+  });
 
   if (catalogMatch) {
     links.push({
@@ -413,6 +476,123 @@ const EvidenceDetail: React.FC<{
     <div className="text-[12px] leading-relaxed text-[#4B5563]">{children}</div>
   </section>
 );
+
+const BusinessProfilePanel: React.FC<{ profile?: BusinessProfile | null }> = ({
+  profile,
+}) => {
+  if (
+    !profile?.business_description &&
+    !profile?.products_and_services?.length &&
+    !profile?.current_customers?.length &&
+    !profile?.limitations?.length
+  ) {
+    return null;
+  }
+
+  return (
+    <section className="rounded-[12px] border border-[#E1E3E2] bg-white p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] font-[800] uppercase text-[#111827]">
+          Business profile
+        </p>
+        <Chip tone="blue">Deep research</Chip>
+      </div>
+
+      {profile.business_description && (
+        <p className="whitespace-pre-line text-[13px] leading-[1.7] text-[#374151]">
+          {profile.business_description}
+        </p>
+      )}
+
+      {(profile.products_and_services?.length ||
+        profile.current_customers?.length ||
+        profile.limitations?.length) && (
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {profile.products_and_services?.length ? (
+            <div className="rounded-[10px] border border-[#E8EEF8] bg-[#FAFCFF] p-3">
+              <p className="mb-2 text-[11px] font-[800] uppercase text-[#2E5DB0]">
+                Products and services
+              </p>
+              <ul className="grid gap-2 text-[12px] leading-relaxed text-[#374151]">
+                {profile.products_and_services.map((item) => (
+                  <li key={item} className="min-w-0 break-words">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {profile.current_customers?.length ? (
+            <div className="rounded-[10px] border border-[#E1E3E2] bg-[#FAFAFA] p-3">
+              <p className="mb-2 text-[11px] font-[800] uppercase text-[#6B7280]">
+                Customer segments
+              </p>
+              <ol className="grid list-decimal gap-1.5 pl-4 text-[12px] leading-relaxed text-[#374151]">
+                {profile.current_customers.map((item) => (
+                  <li key={item} className="min-w-0 break-words">
+                    {item}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+
+          {profile.limitations?.length ? (
+            <div className="rounded-[10px] border border-[#F5C98A] bg-[#FFF7ED] p-3 md:col-span-2">
+              <p className="mb-2 text-[11px] font-[800] uppercase text-[#B45309]">
+                Verification notes
+              </p>
+              <ul className="grid gap-1.5 text-[12px] leading-relaxed text-[#7C2D12]">
+                {profile.limitations.map((item) => (
+                  <li key={item} className="min-w-0 break-words">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+};
+
+const ResearchChecksPanel: React.FC<{ checks?: ResearchCheck[] }> = ({
+  checks,
+}) => {
+  if (!checks?.length) return null;
+
+  const toneByStatus: Record<
+    ResearchCheck["status"],
+    "green" | "amber" | "red"
+  > = {
+    passed: "green",
+    partial: "amber",
+    failed: "red",
+  };
+
+  return (
+    <section className="grid gap-2 md:grid-cols-2">
+      {checks.map((check) => (
+        <div
+          key={`${check.name}-${check.status}`}
+          className="rounded-[12px] border border-[#E1E3E2] bg-white p-3"
+        >
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <p className="min-w-0 text-[12px] font-[800] text-[#111827]">
+              {check.name}
+            </p>
+            <Chip tone={toneByStatus[check.status]}>{check.status}</Chip>
+          </div>
+          <p className="text-[12px] leading-relaxed text-[#4B5563]">
+            {check.summary}
+          </p>
+        </div>
+      ))}
+    </section>
+  );
+};
 
 const StreamingRationale: React.FC<{ text: string }> = ({ text }) => {
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -572,9 +752,13 @@ const MCCRow: React.FC<{
           </span>
           {reviewRecommended && <Chip tone="amber">Review recommended</Chip>}
         </div>
-        <StreamingRationale key={result.justification} text={result.justification} />
+        <StreamingRationale
+          key={result.justification}
+          text={result.justification}
+        />
         <p className="mt-1.5 text-[10px] font-[700] text-[#6B7280]">
-          Generated from customer data, merchant signals, and MCC catalog matches.
+          Generated from customer data, merchant signals, and MCC catalog
+          matches.
         </p>
         {evidenceLinks.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#2E5DB0]/10 pt-2">
@@ -609,11 +793,15 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
   const [form, setForm] = useState<MCCFormState>(initialForm);
   const [result, setResult] = useState<MCCClassificationOutput | null>(null);
   const [history, setHistory] = useState<MCCClassificationHistoryItem[]>([]);
-  const [customerLookup, setCustomerLookup] = useState<CustomerProfile | null>(null);
+  const [customerLookup, setCustomerLookup] = useState<CustomerProfile | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const [customerLookupError, setCustomerLookupError] = useState<string | null>(null);
+  const [customerLookupError, setCustomerLookupError] = useState<string | null>(
+    null,
+  );
   const [selectedMccCode, setSelectedMccCode] = useState<string | null>(null);
   const [saveConflict, setSaveConflict] = useState(false);
   const [restrictedAcknowledged, setRestrictedAcknowledged] = useState(false);
@@ -634,14 +822,16 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
     () =>
       Boolean(
         form.mid.trim() &&
-          form.business_url.trim() &&
-          form.business_description.trim(),
+        form.business_url.trim() &&
+        form.business_description.trim(),
       ),
     [form.business_description, form.business_url, form.mid],
   );
   const mccOptions = useMemo(() => {
     if (!result?.primary_mcc) return [];
-    return [result.primary_mcc, ...(result.secondary_mccs ?? [])].filter(Boolean);
+    return [result.primary_mcc, ...(result.secondary_mccs ?? [])].filter(
+      Boolean,
+    );
   }, [result]);
   const selectedMcc = useMemo(
     () =>
@@ -707,7 +897,8 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
 
         setCustomerLookup(response.data);
         const dbDescription = response.data.business_description?.trim();
-        const currentDescription = latestForm.current.business_description.trim();
+        const currentDescription =
+          latestForm.current.business_description.trim();
         const canPrefill =
           dbDescription &&
           (!currentDescription ||
@@ -724,7 +915,10 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
         if (cancelled) return;
         setCustomerLookup(null);
         setCustomerLookupError(
-          extractErrorMessage(err, "Unable to resolve MID from customer records."),
+          extractErrorMessage(
+            err,
+            "Unable to resolve MID from customer records.",
+          ),
         );
       } finally {
         if (!cancelled) {
@@ -748,7 +942,9 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
         await apiClient.get<MCCClassificationHistoryItem[]>(saveEndpoint);
       setHistory(response.data);
     } catch (err) {
-      setHistoryError(extractErrorMessage(err, "Unable to load saved classifications."));
+      setHistoryError(
+        extractErrorMessage(err, "Unable to load saved classifications."),
+      );
     } finally {
       setIsHistoryLoading(false);
     }
@@ -777,7 +973,9 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
           );
         }
       } catch (err) {
-        setHistoryError(extractErrorMessage(err, "Unable to open saved classification."));
+        setHistoryError(
+          extractErrorMessage(err, "Unable to open saved classification."),
+        );
       } finally {
         setIsSavedDetailLoading(false);
       }
@@ -818,7 +1016,8 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
           mid: form.mid.trim(),
           business_url: form.business_url.trim(),
           business_description: form.business_description.trim(),
-          additional_urls: additionalUrls.length > 0 ? additionalUrls : undefined,
+          additional_urls:
+            additionalUrls.length > 0 ? additionalUrls : undefined,
         },
       );
       setResult(response.data);
@@ -881,7 +1080,9 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
           "This MID already has a saved classification. Confirm override to update it.",
         );
       } else {
-        setSaveError(extractErrorMessage(err, "Unable to save classification."));
+        setSaveError(
+          extractErrorMessage(err, "Unable to save classification."),
+        );
       }
     } finally {
       setIsSaving(false);
@@ -945,7 +1146,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
             {process.description}
           </div>
 
-          <div className="grid gap-3 rounded-[12px] border border-[#F3F4F6] bg-[#FAFAFA] p-3.5">
+          <div className="grid gap-3 rounded-[12px] border border-[#F3F4F6] bg-[#FAFAFA] p-4 lg:grid-cols-2">
             <Field
               name="mid"
               value={form.mid}
@@ -953,9 +1154,19 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
               required
               placeholder="2946420"
             />
-            {(isCustomerLookupLoading || customerLookup || customerLookupError) && (
+            <Field
+              name="business_url"
+              value={form.business_url}
+              onChange={updateField}
+              required
+              type="url"
+              placeholder="https://merchant.example"
+            />
+            {(isCustomerLookupLoading ||
+              customerLookup ||
+              customerLookupError) && (
               <div
-                className={`rounded-[10px] border px-3 py-2 ${
+                className={`rounded-[10px] border px-3 py-2 lg:col-span-2 ${
                   customerLookupError
                     ? "border-[#FECACA] bg-[#FEF2F2]"
                     : "border-[#D7E2FF] bg-white"
@@ -968,7 +1179,9 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
                     </p>
                     <p
                       className={`mt-0.5 min-w-0 break-words text-[12px] font-[800] ${
-                        customerLookupError ? "text-[#B91C1C]" : "text-[#111827]"
+                        customerLookupError
+                          ? "text-[#B91C1C]"
+                          : "text-[#111827]"
                       }`}
                     >
                       {isCustomerLookupLoading
@@ -988,19 +1201,12 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
               </div>
             )}
             <Field
-              name="business_url"
-              value={form.business_url}
-              onChange={updateField}
-              required
-              type="url"
-              placeholder="https://merchant.example"
-            />
-            <Field
               name="business_description"
               value={form.business_description}
               onChange={updateField}
               required
               multiline
+              className="lg:col-span-2"
               placeholder="Consumer electronics retailer selling laptops, phones, tablets, TVs, and accessories"
             />
             <Field
@@ -1008,6 +1214,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
               value={form.additional_urls}
               onChange={updateField}
               multiline
+              className="lg:col-span-2"
               placeholder="Optional. Separate URLs with semicolons or new lines"
             />
           </div>
@@ -1028,7 +1235,9 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
           </span>
           <div className="flex items-center gap-1.5">
             {isHistoryLoading && <Chip tone="gray">Loading</Chip>}
-            <Chip tone={history.length > 0 ? "blue" : "gray"}>{history.length}</Chip>
+            <Chip tone={history.length > 0 ? "blue" : "gray"}>
+              {history.length}
+            </Chip>
           </div>
         </summary>
         <div className="max-h-[190px] overflow-y-auto border-t border-[#E1E3E2]/80 p-2">
@@ -1059,9 +1268,12 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
                       {item.merchant_name || `MID ${item.mid}`}
                     </span>
                     <div className="flex shrink-0 items-center gap-1">
-                      {item.restricted_flag && <Chip tone="red">Restricted</Chip>}
+                      {item.restricted_flag && (
+                        <Chip tone="red">Restricted</Chip>
+                      )}
                       <Chip tone="blue">
-                        {item.primary_mcc_code} | {confidencePct(item.primary_mcc_confidence)}
+                        {item.primary_mcc_code} |{" "}
+                        {confidencePct(item.primary_mcc_confidence)}
                       </Chip>
                     </div>
                   </div>
@@ -1081,7 +1293,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
       </details>
 
       {result && (
-        <div className="grid min-w-0 gap-2.5">
+        <div className="grid min-w-0 gap-4">
           <div className="rounded-[10px] border border-[#E1E3E2] bg-white px-3 py-2.5">
             <div className="mb-2 flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
@@ -1107,194 +1319,267 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
               {result.primary_mcc && (
                 <Chip tone="green">
                   {selectedMcc?.code || result.primary_mcc.code} |{" "}
-                  {confidencePct(selectedMcc?.confidence ?? result.primary_mcc.confidence)}
+                  {confidencePct(
+                    selectedMcc?.confidence ?? result.primary_mcc.confidence,
+                  )}
                 </Chip>
               )}
             </div>
           </div>
 
-          {result.customer && (
-            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#E1E3E2] bg-white px-3 py-2">
-              <p className="min-w-0 truncate text-[12px] font-[700] text-[#111827]">
-                {customerLine(result)}
-              </p>
-              <Chip tone={result.customer.found ? "green" : "amber"}>
-                {result.customer.found ? "Found" : "Not found"}
-              </Chip>
-            </div>
-          )}
+          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(380px,0.85fr)] lg:items-start">
+            <div className="grid min-w-0 gap-3">
+              {result.customer && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#E1E3E2] bg-white px-3 py-2">
+                  <p className="min-w-0 break-words text-[12px] font-[700] text-[#111827]">
+                    {customerLine(result)}
+                  </p>
+                  <Chip tone={result.customer.found ? "green" : "amber"}>
+                    {result.customer.found ? "Found" : "Not found"}
+                  </Chip>
+                </div>
+              )}
 
-          {result.errors.length > 0 && (
-            <div className="rounded-[10px] border border-[#F5C98A] bg-[#FFF7ED] px-3 py-2 text-[12px] font-[600] leading-relaxed text-[#B45309]">
-              {result.errors.join(" ")}
-            </div>
-          )}
+              {result.errors.length > 0 && (
+                <div className="rounded-[10px] border border-[#F5C98A] bg-[#FFF7ED] px-3 py-2 text-[12px] font-[600] leading-relaxed text-[#B45309]">
+                  {result.errors.join(" ")}
+                </div>
+              )}
 
-          {(result.evidence || catalogEvidence.length > 0) && (
-            <details
-              id="mcc-evidence"
-              open={isEvidenceOpen}
-              onToggle={(event) => setIsEvidenceOpen(event.currentTarget.open)}
-              className="rounded-[10px] border border-[#E1E3E2] bg-white"
-            >
-              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-1.5 px-3 py-2">
-                <span className="mr-1 text-[12px] font-[800] text-[#111827]">
-                  Evidence
-                </span>
-                <Chip tone={result.evidence?.input_description ? "green" : "gray"}>
-                  {result.evidence?.input_description ? "Description used" : "No description"}
-                </Chip>
-                <Chip tone="blue">{result.evidence?.fetched_urls.length ?? 0} fetched</Chip>
-                <Chip tone={result.evidence?.failed_urls.length ? "amber" : "gray"}>
-                  {result.evidence?.failed_urls.length ?? 0} failed
-                </Chip>
-                <Chip tone="gray">{result.candidate_mccs.length} candidates</Chip>
-              </summary>
-              <div className="grid gap-2 border-t border-[#E1E3E2]/80 p-2">
-                {result.customer && (
-                  <EvidenceDetail
-                    id="mcc-evidence-customer"
-                    title="Customer"
-                    meta="Internal"
-                  >
-                    <p className="whitespace-pre-wrap">
-                      {result.evidence?.customer_summary || customerLine(result)}
-                    </p>
-                  </EvidenceDetail>
-                )}
+              <BusinessProfilePanel profile={result.business_profile} />
 
-                {result.evidence?.input_description && (
-                  <EvidenceDetail
-                    id="mcc-evidence-description"
-                    title="Description"
-                    meta="Submitted"
-                  >
-                    <p>{result.evidence.input_description}</p>
-                  </EvidenceDetail>
-                )}
+              <ResearchChecksPanel checks={result.research_checks} />
 
-                {result.evidence?.website_summary && (
-                  <EvidenceDetail
-                    id="mcc-evidence-website"
-                    title="Website"
-                    meta={`${result.evidence.fetched_urls.length} fetched`}
-                  >
-                    <p>{result.evidence.website_summary}</p>
-                    {result.evidence.fetched_urls.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {result.evidence.fetched_urls.map((url) => (
-                          <a
-                            key={url}
-                            href={url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="max-w-full break-all rounded-full bg-white px-2 py-0.5 text-[10px] font-[800] text-[#2E5DB0] hover:bg-[#EFF4FF]"
-                          >
-                            {url}
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </EvidenceDetail>
-                )}
-
-                {catalogEvidence.map((candidate) => (
-                  <EvidenceDetail
-                    key={candidate.code}
-                    id={`mcc-evidence-catalog-${candidate.code}`}
-                    title={`${candidate.code} ${candidate.name}`}
-                    meta="Catalog"
-                  >
-                    <p>{candidate.description}</p>
-                    {candidate.restriction_reason && (
-                      <p className="mt-1.5 font-[700] text-[#B91C1C]">
-                        {candidate.restriction_reason}
-                      </p>
-                    )}
-                  </EvidenceDetail>
-                ))}
-              </div>
-            </details>
-          )}
-
-          {mccOptions.length > 0 ? (
-            <div className="grid gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-[800] uppercase text-[#6B7280]">
-                  MCC options
-                </p>
-                <span className="text-[11px] font-[700] text-[#6B7280]">
-                  {selectedMcc
-                    ? `${selectedMcc.code} will be saved`
-                    : "Highest confidence auto-selected"}
-                </span>
-              </div>
-              {mccOptions.map((option, index) => (
-                <MCCRow
-                  key={option.code}
-                  result={option}
-                  label={index === 0 ? "Recommended" : `Option ${index + 1}`}
-                  primary={index === 0}
-                  selected={(selectedMcc?.code ?? result.primary_mcc?.code) === option.code}
-                  onSelect={(code) => setSelectedMccCode(code)}
-                  reviewRecommended={
-                    result.status === "partial" || option.confidence < 0.75
+              {(result.evidence || catalogEvidence.length > 0) && (
+                <details
+                  id="mcc-evidence"
+                  open={isEvidenceOpen}
+                  onToggle={(event) =>
+                    setIsEvidenceOpen(event.currentTarget.open)
                   }
-                  evidenceLinks={evidenceLinksFor(result, option)}
-                  onOpenEvidence={openEvidence}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[600] text-[#B91C1C]">
-              No primary MCC was returned.
-            </div>
-          )}
+                  className="rounded-[10px] border border-[#E1E3E2] bg-white"
+                >
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-1.5 px-3 py-2">
+                    <span className="mr-1 text-[12px] font-[800] text-[#111827]">
+                      Evidence
+                    </span>
+                    <Chip
+                      tone={
+                        result.evidence?.input_description ? "green" : "gray"
+                      }
+                    >
+                      {result.evidence?.input_description
+                        ? "Description used"
+                        : "No description"}
+                    </Chip>
+                    <Chip tone="blue">
+                      {result.evidence?.fetched_urls.length ?? 0} fetched
+                    </Chip>
+                    <Chip
+                      tone={
+                        result.evidence?.failed_urls.length ? "amber" : "gray"
+                      }
+                    >
+                      {result.evidence?.failed_urls.length ?? 0} failed
+                    </Chip>
+                    {(result.evidence?.sources?.length ?? 0) > 0 && (
+                      <Chip tone="blue">
+                        {result.evidence?.sources?.length} source
+                        {result.evidence?.sources?.length === 1 ? "" : "s"}
+                      </Chip>
+                    )}
+                    <Chip tone="gray">
+                      {result.candidate_mccs.length} candidates
+                    </Chip>
+                  </summary>
+                  <div className="grid gap-2 border-t border-[#E1E3E2]/80 p-2">
+                    {result.customer && (
+                      <EvidenceDetail
+                        id="mcc-evidence-customer"
+                        title="Customer"
+                        meta="Internal"
+                      >
+                        <p className="whitespace-pre-wrap">
+                          {result.evidence?.customer_summary ||
+                            customerLine(result)}
+                        </p>
+                      </EvidenceDetail>
+                    )}
 
-          {saveError && (
-            <div className="flex gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[600] text-[#B91C1C]">
-              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <div className="grid gap-2">
-                <span>{saveError}</span>
-                {saveConflict && (
-                  <button
-                    type="button"
-                    onClick={() => saveClassification(true)}
-                    disabled={isSaving}
-                    className="h-[30px] rounded-[8px] bg-[#B91C1C] px-3 text-[12px] font-[800] text-white transition hover:bg-[#991B1B] disabled:opacity-50"
-                  >
-                    Override existing classification
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+                    {result.evidence?.input_description && (
+                      <EvidenceDetail
+                        id="mcc-evidence-description"
+                        title="Description"
+                        meta="Submitted"
+                      >
+                        <p>{result.evidence.input_description}</p>
+                      </EvidenceDetail>
+                    )}
 
-          {selectedMcc?.restricted && !result.saved && (
-            <label className="flex gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[700] leading-relaxed text-[#B91C1C]">
-              <input
-                type="checkbox"
-                checked={restrictedAcknowledged}
-                onChange={(event) => setRestrictedAcknowledged(event.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-[#FCA5A5] text-[#B91C1C] focus:ring-[#B91C1C]"
-              />
-              <span>
-                Confirm restricted MCC {selectedMcc.code}.{" "}
-                {selectedMcc.restriction_reason ||
-                  "This classification requires enhanced compliance review."}
-              </span>
-            </label>
-          )}
+                    {result.evidence?.website_summary && (
+                      <EvidenceDetail
+                        id="mcc-evidence-website"
+                        title="Website"
+                        meta={`${result.evidence.fetched_urls.length} fetched`}
+                      >
+                        <p>{result.evidence.website_summary}</p>
+                        {result.evidence.fetched_urls.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {result.evidence.fetched_urls.map((url) => (
+                              <a
+                                key={url}
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="max-w-full break-all rounded-full bg-white px-2 py-0.5 text-[10px] font-[800] text-[#2E5DB0] hover:bg-[#EFF4FF]"
+                              >
+                                {url}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </EvidenceDetail>
+                    )}
 
-          {result.saved && (
-            <div className="rounded-[10px] border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12px] font-[700] text-[#166534]">
-              Classification saved.
+                    {result.evidence?.sources?.map((source) => (
+                      <EvidenceDetail
+                        key={`${source.index}-${source.url}`}
+                        id={`mcc-evidence-source-${source.index}`}
+                        title={source.title || `Source ${source.index}`}
+                        meta={`Source ${source.index}`}
+                      >
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mb-1.5 block max-w-full break-all text-[11px] font-[800] text-[#2E5DB0] hover:underline"
+                        >
+                          {source.url}
+                        </a>
+                        <p>{source.summary}</p>
+                        {source.extracted_fields?.length ? (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {source.extracted_fields.map((field) => (
+                              <Chip
+                                key={`${source.index}-${field}`}
+                                tone="gray"
+                              >
+                                {field}
+                              </Chip>
+                            ))}
+                          </div>
+                        ) : null}
+                      </EvidenceDetail>
+                    ))}
+
+                    {catalogEvidence.map((candidate) => (
+                      <EvidenceDetail
+                        key={candidate.code}
+                        id={`mcc-evidence-catalog-${candidate.code}`}
+                        title={`${candidate.code} ${candidate.name}`}
+                        meta="Catalog"
+                      >
+                        <p>{candidate.description}</p>
+                        {candidate.restriction_reason && (
+                          <p className="mt-1.5 font-[700] text-[#B91C1C]">
+                            {candidate.restriction_reason}
+                          </p>
+                        )}
+                      </EvidenceDetail>
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
-          )}
+
+            <div className="grid min-w-0 gap-3 lg:sticky lg:top-0">
+              {mccOptions.length > 0 ? (
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-[800] uppercase text-[#6B7280]">
+                      MCC options
+                    </p>
+                    <span className="text-[11px] font-[700] text-[#6B7280]">
+                      {selectedMcc
+                        ? `${selectedMcc.code} will be saved`
+                        : "Highest confidence auto-selected"}
+                    </span>
+                  </div>
+                  {mccOptions.map((option, index) => (
+                    <MCCRow
+                      key={option.code}
+                      result={option}
+                      label={
+                        index === 0 ? "Recommended" : `Option ${index + 1}`
+                      }
+                      primary={index === 0}
+                      selected={
+                        (selectedMcc?.code ?? result.primary_mcc?.code) ===
+                        option.code
+                      }
+                      onSelect={(code) => setSelectedMccCode(code)}
+                      reviewRecommended={
+                        result.status === "partial" || option.confidence < 0.75
+                      }
+                      evidenceLinks={evidenceLinksFor(result, option)}
+                      onOpenEvidence={openEvidence}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[600] text-[#B91C1C]">
+                  No primary MCC was returned.
+                </div>
+              )}
+
+              {saveError && (
+                <div className="flex gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[600] text-[#B91C1C]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <div className="grid gap-2">
+                    <span>{saveError}</span>
+                    {saveConflict && (
+                      <button
+                        type="button"
+                        onClick={() => saveClassification(true)}
+                        disabled={isSaving}
+                        className="h-[30px] rounded-[8px] bg-[#B91C1C] px-3 text-[12px] font-[800] text-white transition hover:bg-[#991B1B] disabled:opacity-50"
+                      >
+                        Override existing classification
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {selectedMcc?.restricted && !result.saved && (
+                <label className="flex gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-[700] leading-relaxed text-[#B91C1C]">
+                  <input
+                    type="checkbox"
+                    checked={restrictedAcknowledged}
+                    onChange={(event) =>
+                      setRestrictedAcknowledged(event.target.checked)
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-[#FCA5A5] text-[#B91C1C] focus:ring-[#B91C1C]"
+                  />
+                  <span>
+                    Confirm restricted MCC {selectedMcc.code}.{" "}
+                    {selectedMcc.restriction_reason ||
+                      "This classification requires enhanced compliance review."}
+                  </span>
+                </label>
+              )}
+
+              {result.saved && (
+                <div className="rounded-[10px] border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12px] font-[700] text-[#166534]">
+                  Classification saved.
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="mt-auto flex flex-col gap-2 border-t border-[#E1E3E2] pt-3">
+      <div className="mt-auto flex flex-col gap-2 border-t border-[#E1E3E2] pt-3 sm:items-end">
         {selectedMcc && !result?.saved && (
           <CustomButton
             title={isSaving ? "Saving..." : "Save Classification"}
@@ -1308,11 +1593,11 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
             icon={<SaveIcon className="h-4 w-4" />}
             showIcon
             textClassName="!text-[0.875rem] font-[700]"
-            className="w-full rounded-[8px] !h-[40px] !bg-[#006D37] hover:!bg-[#00552B] hover:!text-white disabled:opacity-50"
+            className="w-full rounded-[8px] !h-[40px] !bg-[#006D37] hover:!bg-[#00552B] hover:!text-white disabled:opacity-50 sm:w-[280px]"
           />
         )}
         {isSavedDetailLoading && (
-          <div className="rounded-[8px] border border-[#E1E3E2] bg-white py-2 text-center text-[12px] font-[700] text-[#6B7280]">
+          <div className="w-full rounded-[8px] border border-[#E1E3E2] bg-white py-2 text-center text-[12px] font-[700] text-[#6B7280] sm:w-[280px]">
             Loading saved classification...
           </div>
         )}
@@ -1323,10 +1608,10 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
             isLoading={isSubmitting}
             disabled={isSubmitting || !requiredFieldsReady}
             textClassName="!text-[0.875rem] font-[700]"
-            className="w-full rounded-[8px] !h-[40px] !bg-[#F5A623] hover:!bg-[#D4911A] hover:!text-white disabled:opacity-50"
+            className="w-full rounded-[8px] !h-[40px] !bg-[#F5A623] hover:!bg-[#D4911A] hover:!text-white disabled:opacity-50 sm:w-[280px]"
           />
         )}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-[360px]">
           <button
             type="button"
             onClick={reset}
