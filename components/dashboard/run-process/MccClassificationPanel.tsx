@@ -173,6 +173,8 @@ const fieldLabels: Record<keyof MCCFormState, string> = {
   additional_urls: "Additional URLs",
 };
 
+const MCC_CLASSIFICATION_TIMEOUT_MS = 300_000;
+
 const confidencePct = (value: number) => `${Math.round(value * 100)}%`;
 
 const compactText = (value: string, maxLength = 360) =>
@@ -1019,6 +1021,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
           additional_urls:
             additionalUrls.length > 0 ? additionalUrls : undefined,
         },
+        { timeout: MCC_CLASSIFICATION_TIMEOUT_MS },
       );
       setResult(response.data);
       setSelectedMccCode(response.data.primary_mcc?.code ?? null);
