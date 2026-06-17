@@ -986,6 +986,7 @@ export const MccClassificationPanel: React.FC<MccClassificationPanelProps> = ({
   );
 
   const reset = () => {
+    setForm(initialForm);
     setResult(null);
     setError(null);
     setSaveError(null);
