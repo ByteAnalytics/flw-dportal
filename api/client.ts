@@ -112,7 +112,7 @@ apiClient.interceptors.response.use(
         const user = refreshData?.user ?? null;
 
         if (user) {
-          hydrate(user, null, null);
+          hydrate(user);
         }
 
         processQueue(null);

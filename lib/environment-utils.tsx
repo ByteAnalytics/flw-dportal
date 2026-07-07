@@ -38,8 +38,11 @@ export class EnvironmentHelper {
     const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
     if (!apiUrl) {
-      console.error("NEXT_PUBLIC_API_BASE_URL is not set!");
-      return "https://api.byteanalytics.tech/api/v1";
+      // No silent fallback to a hardcoded endpoint
+      // (FLW-SEC-DPORTAL-FRONTEND F4).
+      throw new Error(
+        "NEXT_PUBLIC_API_BASE_URL is not set. Configure it in the environment before building or running the app.",
+      );
     }
 
     return apiUrl;

@@ -14,14 +14,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const hasSessionFlag = getAuthSessionFlag();
 
       if (!hasSessionFlag) {
-        hydrate(null, null, null);
+        hydrate(null);
         return;
       }
 
       try {
         const response = await apiClient.get("/auth/users/me");
         const user = response.data?.data || response.data;
-        hydrate(user, null, null);
+        hydrate(user);
       } catch (error) {
         if (
           !axios.isAxiosError(error) ||
@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ) {
           console.warn("Auth hydration failed:", error);
         }
-        hydrate(null, null, null);
+        hydrate(null);
       }
     }
 
