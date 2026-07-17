@@ -4,7 +4,7 @@ include:
     file: "build-trunk-basev2.yml"
 
 variables:
-  NAME_SPACE: "dportal-platform-frontend"
+  NAME_SPACE: "dportal-fe"
   PORT: "3000"
   PROJECT_NAME: "f4b"
   CLUSTER_NAME: "f4b-cluster"
