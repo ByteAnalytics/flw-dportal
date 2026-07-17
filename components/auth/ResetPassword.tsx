@@ -17,7 +17,7 @@ import {
 } from "@/schema/reset-password";
 import { FormFieldType } from "@/types";
 import keyLogo from "@/public/assets/icon/Featured icon.svg";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SuccessModal from "../shared/SuccessModal";
 import { CustomModal } from "../ui/custom-modal";
 import { authService } from "@/api/auth-service";
@@ -30,10 +30,45 @@ const ResetPassword: React.FC = () => {
   const searchParams = useSearchParams();
 
   const [showToast, setShowToast] = useState(false);
-  const rawToken = searchParams.get("token") || "";
+  const [resetCredentials, setResetCredentials] = useState({
+    token: "",
+    email: "",
+  });
 
- const [token, emailParam] = rawToken.split("?email=");
-  const email = emailParam || searchParams.get("email") || "";
+  useEffect(() => {
+    // Prefer the URL fragment (#token=...): fragments are never sent to
+    // servers, proxies, or Referer headers (FLW-SEC-DPORTAL-FRONTEND F6).
+    const hashParams = new URLSearchParams(
+      window.location.hash.replace(/^#/, ""),
+    );
+    let token = hashParams.get("token") || "";
+    let email = hashParams.get("email") || "";
+
+    if (!token) {
+      // Legacy query-param links, including malformed ones where the email
+      // was appended inside the token value as "?email=".
+      const rawToken = searchParams.get("token") || "";
+      const emailMarker = rawToken.indexOf("?email=");
+      token = emailMarker === -1 ? rawToken : rawToken.slice(0, emailMarker);
+      email =
+        (emailMarker === -1
+          ? ""
+          : rawToken.slice(emailMarker + "?email=".length)) ||
+        searchParams.get("email") ||
+        "";
+    }
+
+    setResetCredentials({ token, email });
+
+    // Consume the token: remove it from the address bar and history so it
+    // cannot leak via browser history, screenshots, or shared links.
+    if (token) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const { token, email } = resetCredentials;
 
   const form = useForm<ResetPasswordFormData>({
     resolver: zodResolver(ResetPasswordFormSchema),

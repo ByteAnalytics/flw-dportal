@@ -85,7 +85,7 @@ const SignIn: React.FC = () => {
         throw new Error("Login response did not include an auth payload");
       }
 
-      hydrate(user, null, null);
+      hydrate(user);
       toast.success(extractSuccessMessage(response));
       window.location.assign("/dashboard");
     } catch (err: any) {

@@ -36,17 +36,29 @@ export const extractValidationPayload = (
 
   if (!rawDetail.includes("Validation failed")) return null;
 
-  try {
-    const jsCompatible = rawDetail
+  // The detail string comes from the API and must never be executed as
+  // code (FLW-SEC-DPORTAL-FRONTEND F1). Parse it as data only: try strict
+  // JSON first, then retry once after normalizing Python literals.
+  const candidates = [
+    rawDetail,
+    rawDetail
       .replace(/\bNone\b/g, "null")
       .replace(/\bTrue\b/g, "true")
-      .replace(/\bFalse\b/g, "false");
+      .replace(/\bFalse\b/g, "false")
+      .replace(/'/g, '"'),
+  ];
 
-    const parsed = new Function(`return (${jsCompatible})`)();
-
-    return parsed as ValidationErrorPayload;
-  } catch (e) {
-    console.error("Validation payload parse failed", e);
-    return null;
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && typeof parsed === "object") {
+        return parsed as ValidationErrorPayload;
+      }
+    } catch {
+      // fall through to the next candidate
+    }
   }
+
+  console.error("Validation payload parse failed");
+  return null;
 };
