@@ -4,12 +4,12 @@ include:
     file: "build-trunk-basev2.yml"
 
 variables:
-  NAME_SPACE: "dportal_platform_frontend"
+  NAME_SPACE: "dportal-fe"
   PORT: "3000"
   PROJECT_NAME: "f4b"
   CLUSTER_NAME: "f4b-cluster"
   DEV_FOLDER_NAME: ""
-  APP_ENV: "dportal_platform_frontend"
+  APP_ENV: "dportal-fe"
 
 stages:
   - checkmarx-scan
