@@ -8,7 +8,8 @@ variables:
   PORT: "3000"
   PROJECT_NAME: "f4b"
   CLUSTER_NAME: "f4b-cluster"
-  DEV_FOLDER_NAME: "data-ai-team"
+  DEV_FOLDER_NAME: ""
+  APP_ENV: "dportal-fe"
 
 stages:
   - checkmarx-scan
