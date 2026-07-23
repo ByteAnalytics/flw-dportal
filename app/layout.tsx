@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: EnvironmentHelper.getMetaTitle(),
   description: EnvironmentHelper.getMetaDescription("flw dportal"),
   icons: {
-    icon: "/favicon.ico",
+    icon: "/FLW.ico",
   },
 };
 
