@@ -27,6 +27,7 @@ build_image_dev:
   variables:
     NEXT_PUBLIC_NODE_ENV: "development"
     NEXT_VITE_API_BASE_URL: "https://dportal-be-dev.dev-flutterwave.com/api/v1"
+    NEXT_PUBLIC_API_BASE_URL: "https://dportal-be-dev.dev-flutterwave.com/api/v1"
   script:
     - export PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL:-${VITE_API_BASE_URL:-}}"
     - if [ -z "$PUBLIC_API_BASE_URL" ]; then echo "NEXT_PUBLIC_API_BASE_URL or legacy VITE_API_BASE_URL must be set"; exit 1; fi
