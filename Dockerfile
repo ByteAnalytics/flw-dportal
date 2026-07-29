@@ -26,6 +26,8 @@ ENV NEXT_PUBLIC_NODE_ENV=$NEXT_PUBLIC_NODE_ENV
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
+RUN echo "NEXT_PUBLIC_BE_URL=$NEXT_PUBLIC_BE_URL" 
+
 RUN npm run build
 
 FROM node:22-alpine AS runner
