@@ -35,13 +35,13 @@ export class EnvironmentHelper {
   }
 
   static getApiBaseUrl(): string {
-    const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+    const apiUrl = process.env.NEXT_PUBLIC_BE_URL;
 
     if (!apiUrl) {
       // No silent fallback to a hardcoded endpoint
       // (FLW-SEC-DPORTAL-FRONTEND F4).
       throw new Error(
-        "NEXT_PUBLIC_API_BASE_URL is not set. Configure it in the environment before building or running the app.",
+        "NEXT_PUBLIC_BE_URL is not set. Configure it in the environment before building or running the app.",
       );
     }
 

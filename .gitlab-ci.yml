@@ -27,13 +27,13 @@ build_image_dev:
   variables:
     NEXT_PUBLIC_NODE_ENV: "development"
     NEXT_VITE_API_BASE_URL: "https://dportal-be-dev.dev-flutterwave.com/api/v1"
-    NEXT_PUBLIC_API_BASE_URL: "https://dportal-be-dev.dev-flutterwave.com/api/v1"
+    NEXT_PUBLIC_BE_URL: "https://dportal-be-dev.dev-flutterwave.com/api/v1"
   script:
-    - export PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL:-${VITE_API_BASE_URL:-}}"
-    - if [ -z "$PUBLIC_API_BASE_URL" ]; then echo "NEXT_PUBLIC_API_BASE_URL or legacy VITE_API_BASE_URL must be set"; exit 1; fi
+    - export PUBLIC_API_BASE_URL="${NEXT_PUBLIC_BE_URL:-${NEXT_VITE_API_BASE_URL:-}}"
+    - if [ -z "$PUBLIC_API_BASE_URL" ]; then echo "NEXT_PUBLIC_BE_URL or legacy VITE_API_BASE_URL must be set"; exit 1; fi
     - >
       docker build
-      --build-arg NEXT_PUBLIC_API_BASE_URL="$PUBLIC_API_BASE_URL"
+      --build-arg NEXT_PUBLIC_BE_URL="$PUBLIC_API_BASE_URL"
       --build-arg NEXT_PUBLIC_NODE_ENV="$NEXT_PUBLIC_NODE_ENV"
       -t $AWS_ECR/$CI_PROJECT_NAME:$CI_JOB_ID
       .
@@ -50,11 +50,11 @@ build_image:
   variables:
     NEXT_PUBLIC_NODE_ENV: "production"
   script:
-    - export PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL:-${VITE_API_BASE_URL:-}}"
-    - if [ -z "$PUBLIC_API_BASE_URL" ]; then echo "NEXT_PUBLIC_API_BASE_URL or legacy VITE_API_BASE_URL must be set"; exit 1; fi
+    - export PUBLIC_API_BASE_URL="${NEXT_PUBLIC_BE_URL:-${VITE_API_BASE_URL:-}}"
+    - if [ -z "$PUBLIC_API_BASE_URL" ]; then echo "NEXT_PUBLIC_BE_URL or legacy VITE_API_BASE_URL must be set"; exit 1; fi
     - >
       docker build
-      --build-arg NEXT_PUBLIC_API_BASE_URL="$PUBLIC_API_BASE_URL"
+      --build-arg NEXT_PUBLIC_BE_URL="$PUBLIC_API_BASE_URL"
       --build-arg NEXT_PUBLIC_NODE_ENV="$NEXT_PUBLIC_NODE_ENV"
       -t $AWS_ECR/$CI_PROJECT_NAME:$CI_JOB_ID
       .
