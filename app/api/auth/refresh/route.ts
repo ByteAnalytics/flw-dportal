@@ -28,13 +28,13 @@ export async function POST(request: NextRequest) {
   }
 
   const upstreamResponse = await fetch(`${getBaseUrl()}/auth/refresh`, {
-    method: "POST",
-    headers: {
-      accept: "application/json",
-      "content-type": "application/json",
-      Authorization: `Bearer ${refreshToken}`,
-    },
-  });
+  method: "POST",
+  headers: {
+    accept: "application/json",
+    "content-type": "application/json",
+  },
+  body: JSON.stringify({ refresh_token: refreshToken }),
+});
 
   const responseText = await upstreamResponse.text();
   let parsedBody: Record<string, unknown> | null = null;

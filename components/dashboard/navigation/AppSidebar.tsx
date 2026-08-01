@@ -39,12 +39,11 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
 
   const handleLogout = async () => {
     try {
-      await logoutApi.mutateAsync(null);
+      await logout();
     } catch (err) {
       console.error("Logout API failed:", err);
     } finally {
-      logout();
-      await router.push("/auth/sign-in");
+      window.location.replace("/auth/sign-in");
     }
   };
 

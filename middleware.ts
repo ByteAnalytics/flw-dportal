@@ -4,17 +4,15 @@ import { EnvironmentHelper } from "./lib/environment-utils";
 
 export function middleware(req: NextRequest) {
   const { nextUrl, cookies } = req;
-  const isLoggedIn = cookies.get("auth_session_flag")?.value;
+  const hasSession = Boolean(cookies.get("refresh_token")?.value);
 
   const isDashboardRoute = nextUrl.pathname.startsWith("/dashboard");
   const isAuthRoute = nextUrl.pathname.startsWith("/auth");
   const isRootRoute = nextUrl.pathname === "/";
 
-  // Intercept favicon requests
   if (nextUrl.pathname === "/favicon.ico") {
     const env = EnvironmentHelper.getCurrent();
 
-    // Determine which favicon to serve based on environment
     let faviconFile: string;
     switch (env) {
       case "demo":
@@ -26,45 +24,29 @@ export function middleware(req: NextRequest) {
         break;
     }
 
-    // Rewrite the request to the environment-specific favicon
-    // Try /public directory first, then /app as fallback
     const publicFaviconUrl = new URL(faviconFile, req.url);
-
-    // check if the file exists, but for simplicity we'll rewrite
     return NextResponse.rewrite(publicFaviconUrl);
   }
 
-  // Redirect base "/" → /dashboard if authenticated
   if (isRootRoute) {
-    if (isLoggedIn) {
-      return NextResponse.redirect(new URL("/dashboard", req.url));
-    } else {
-      return NextResponse.redirect(new URL("/auth/sign-in", req.url));
-    }
+    return NextResponse.redirect(
+      new URL(hasSession ? "/dashboard" : "/auth/sign-in", req.url),
+    );
   }
 
-  // If visiting dashboard without auth → redirect to login
-  if (isDashboardRoute && !isLoggedIn) {
+  if (isDashboardRoute && !hasSession) {
     const loginUrl = new URL("/auth/sign-in", req.url);
-    loginUrl.searchParams.set("from", nextUrl.pathname); // optional redirect path
+    loginUrl.searchParams.set("from", nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  // If visiting auth page while already logged in → redirect to dashboard
-  if (isAuthRoute && isLoggedIn) {
+  if (isAuthRoute && hasSession) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 
-  // Otherwise, allow access
   return NextResponse.next();
 }
 
-// Match middleware to all relevant routes including favicon
 export const config = {
-  matcher: [
-    "/",
-    "/dashboard/:path*",
-    "/auth/:path*",
-    "/favicon.ico", // Add favicon to middleware matcher
-  ],
+  matcher: ["/", "/dashboard/:path*", "/auth/:path*", "/favicon.ico"],
 };
