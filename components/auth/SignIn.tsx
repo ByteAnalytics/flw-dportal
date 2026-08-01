@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useAuthStore } from "@/stores/auth-store";
 import { AUTH_SLIDES } from "@/constants/auth";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const AuthSlide: React.FC<(typeof AUTH_SLIDES)[0]> = ({
   tag,
@@ -59,6 +60,7 @@ const AuthSlide: React.FC<(typeof AUTH_SLIDES)[0]> = ({
 );
 
 const SignIn: React.FC = () => {
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { hydrate } = useAuthStore((state) => state);
 
@@ -79,15 +81,25 @@ const SignIn: React.FC = () => {
       const loginData = (responseData?.data ?? responseData) as
         | Partial<LoginResponse>
         | undefined;
-      const { user } = loginData ?? {};
+      const { user, access_token, refresh_token } = loginData ?? {};
 
       if (!user) {
-        throw new Error("Login response did not include an auth payload");
+        throw new Error("Authentication failed");
+      }
+
+      if (!access_token) {
+        console.error("Login succeeded but no access token was returned", {
+          hasUser: Boolean(user),
+          hasRefreshToken: Boolean(refresh_token),
+        });
+        throw new Error(
+          "Something went wrong while signing you in. Please try again.",
+        );
       }
 
       hydrate(user);
       toast.success(extractSuccessMessage(response));
-      window.location.assign("/dashboard");
+      router.push("/dashboard");
     } catch (err: any) {
       toast.error(extractErrorMessage(err));
     } finally {

@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import axios from "axios";
 import apiClient from "@/api/client";
-import { getAuthSessionFlag } from "@/api/cookie-auth";
 import { useAuthStore } from "@/stores/auth-store";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -11,13 +10,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     async function initAuth() {
-      const hasSessionFlag = getAuthSessionFlag();
-
-      if (!hasSessionFlag) {
-        hydrate(null);
-        return;
-      }
-
       try {
         const response = await apiClient.get("/auth/users/me");
         const user = response.data?.data || response.data;
@@ -34,7 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!isHydrated) {
-      initAuth();
+      void initAuth();
     }
   }, [hydrate, isHydrated]);
 

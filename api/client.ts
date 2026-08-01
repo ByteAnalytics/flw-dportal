@@ -1,7 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-import axios from "axios";
-import { getCsrfTokenCookie } from "@/api/cookie-auth";
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/stores/auth-store";
 import { EnvironmentHelper } from "@/lib/environment-utils";
 
@@ -41,27 +38,48 @@ const apiClient = axios.create({
   withCredentials: true,
 });
 
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
+
 let isRefreshing = false;
 let refreshQueue: {
-  resolve: () => void;
-  reject: (error?: any) => void;
+  resolve: (token: string) => void;
+  reject: (error: unknown) => void;
 }[] = [];
 
-function processQueue(error: any) {
-  refreshQueue.forEach((pendingRequest) =>
-    error ? pendingRequest.reject(error) : pendingRequest.resolve(),
-  );
+function processQueue(error: unknown, token: string | null) {
+  refreshQueue.forEach(({ resolve, reject }) => {
+    if (error || !token) {
+      reject(error);
+    } else {
+      resolve(token);
+    }
+  });
   refreshQueue = [];
+}
+
+function redirectToSignIn() {
+  if (typeof window === "undefined") return;
+  if (window.location.pathname.startsWith("/auth/sign-in")) return;
+  window.location.replace("/auth/sign-in");
+}
+
+function forceLogout(error: unknown) {
+  const { logout, clearAccessToken } = useAuthStore.getState();
+  clearAccessToken();
+  logout();
+  redirectToSignIn();
+  return Promise.reject(error);
 }
 
 apiClient.interceptors.request.use(
   (config) => {
-    const method = config.method?.toUpperCase();
-    if (method && !["GET", "HEAD", "OPTIONS"].includes(method)) {
-      const csrfToken = getCsrfTokenCookie();
-      if (csrfToken) {
-        config.headers["X-CSRF-Token"] = csrfToken;
-      }
+    const accessToken = useAuthStore.getState().accessToken;
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    } else {
+      delete config.headers.Authorization;
     }
     return config;
   },
@@ -70,65 +88,60 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
+  async (error: AxiosError) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
     const status = error.response?.status;
-    const requestFailed = status === 401 || status === 403;
 
-    if (requestFailed && originalRequest?.url?.includes("/auth/refresh")) {
-      const { logout } = useAuthStore.getState();
-      logout();
-      window.location.replace("/auth/sign-in");
+    if (status !== 401 || !originalRequest || originalRequest._retry) {
       return Promise.reject(error);
     }
 
-    if (requestFailed && !originalRequest._retry) {
-      originalRequest._retry = true;
+    originalRequest._retry = true;
 
-      if (isRefreshing) {
-        return new Promise<void>((resolve, reject) => {
-          refreshQueue.push({ resolve, reject });
-        })
-          .then(() => apiClient(originalRequest))
-          .catch((refreshError) => Promise.reject(refreshError));
-      }
-
-      isRefreshing = true;
-
-      try {
-        const { hydrate } = useAuthStore.getState();
-        const csrfToken = getCsrfTokenCookie();
-
-        const refreshResponse = await axios.post(
-          `${API_BASE}/auth/refresh`,
-          {},
-          {
-            withCredentials: true,
-            headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
-          },
-        );
-
-        const refreshData = refreshResponse.data?.data;
-        const user = refreshData?.user ?? null;
-
-        if (user) {
-          hydrate(user);
-        }
-
-        processQueue(null);
+    if (isRefreshing) {
+      return new Promise<string>((resolve, reject) => {
+        refreshQueue.push({ resolve, reject });
+      }).then((token) => {
+        originalRequest.headers.Authorization = `Bearer ${token}`;
         return apiClient(originalRequest);
-      } catch (refreshError) {
-        const { logout } = useAuthStore.getState();
-        processQueue(refreshError);
-        logout();
-        window.location.replace("/auth/sign-in");
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+      });
     }
 
-    return Promise.reject(error);
+    isRefreshing = true;
+
+    try {
+      const { hydrate, setAccessToken } = useAuthStore.getState();
+
+      const refreshResponse = await axios.post(
+        "/api/auth/refresh",
+        {},
+        { withCredentials: true },
+      );
+
+      const refreshData = refreshResponse.data?.data ?? refreshResponse.data;
+      const nextAccessToken =
+        refreshData?.accessToken ?? refreshData?.access_token ?? null;
+      const user = refreshData?.user ?? null;
+
+      if (!nextAccessToken) {
+        throw new Error("No access token returned from refresh");
+      }
+
+      setAccessToken(nextAccessToken);
+      if (user) {
+        hydrate(user);
+      }
+
+      processQueue(null, nextAccessToken);
+
+      originalRequest.headers.Authorization = `Bearer ${nextAccessToken}`;
+      return apiClient(originalRequest);
+    } catch (refreshError) {
+      processQueue(refreshError, null);
+      return forceLogout(refreshError);
+    } finally {
+      isRefreshing = false;
+    }
   },
 );
 

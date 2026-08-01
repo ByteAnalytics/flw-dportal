@@ -8,6 +8,8 @@ export interface LoginCredentials {
 
 export interface LoginResponse {
   user: User;
+  access_token: string;
+  refresh_token: string;
   token_type?: string;
 }
 

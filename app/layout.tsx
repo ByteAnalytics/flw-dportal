@@ -9,7 +9,6 @@ import { Suspense } from "react";
 import QueryProvider from "@/providers/QueryProvider";
 import NextTopLoader from "nextjs-toploader";
 import { EnvironmentHelper } from "@/lib/environment-utils";
-import { AuthProvider } from "@/providers/AuthProvider";
 
 export const metadata: Metadata = {
   title: EnvironmentHelper.getMetaTitle(),
@@ -37,9 +36,7 @@ export default function RootLayout({
         <NextTopLoader color="#AFEB2B" showSpinner={false} />
         <Suspense fallback={<div></div>}>
           <QueryProvider>
-            <AuthProvider>
-              <TooltipProvider>{children}</TooltipProvider>
-            </AuthProvider>
+            <TooltipProvider>{children}</TooltipProvider>
             <Toaster richColors position="top-right" closeButton />
           </QueryProvider>
         </Suspense>
