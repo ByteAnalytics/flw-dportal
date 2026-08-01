@@ -42,8 +42,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
-  logout: () => {
-    set({ accessToken: null, user: null, isLoading: false, isHydrated: true });
-    void authService.logout().catch(() => undefined);
+  logout: async () => {
+    try {
+      await authService.logout();
+    } finally {
+      set({
+        accessToken: null,
+        user: null,
+        isLoading: false,
+        isHydrated: true,
+      });
+    }
   },
 }));

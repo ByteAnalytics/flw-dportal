@@ -30,23 +30,27 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { navMain, logoIcon: LogoComponent } = data;
   const router = useRouter();
 
+  const[ isLoggingOut, setIsLoggingOut] = React.useState(false);
+
   const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
 
   const isCollapsed = state === "collapsed";
 
   const logout = useAuthStore((s) => s.logout);
-  const logoutApi = usePost<ApiResponse<string>, null>("/auth/logout");
 
   const handleLogout = async () => {
     try {
+      setIsLoggingOut(true);
       await logout();
     } catch (err) {
       console.error("Logout API failed:", err);
     } finally {
-      window.location.replace("/auth/sign-in");
+      setIsLoggingOut(false);
+      router.push("/auth/sign-in");
     }
   };
 
+  console.log(isLoggingOut, "isLoggingOut");
   return (
     <Sidebar
       collapsible="icon"
@@ -106,9 +110,9 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
         }}
         rightAction={{
           label: "Logout",
-          isLoading: logoutApi.isPending,
-          disabled: logoutApi.isPending,
-          onClick: async () => await handleLogout(),
+          isLoading: isLoggingOut,
+          disabled: isLoggingOut,
+          onClick:handleLogout,
           className: "bg-[#FF5C5C] hover:bg-[#E04B4B] text-white",
         }}
       />
