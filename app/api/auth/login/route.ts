@@ -48,8 +48,8 @@ export async function POST(request: NextRequest) {
       success: upstreamResponse.ok,
       data: {
         user,
-        accessToken,
-        refreshToken,
+        access_token: accessToken,
+        refresh_token: refreshToken,
       },
     },
     { status: upstreamResponse.status },
