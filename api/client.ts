@@ -115,7 +115,7 @@ apiClient.interceptors.response.use(
       const refreshResponse = await axios.post(
         "/api/auth/refresh",
         {},
-        { withCredentials: true },
+        { withCredentials: true, timeout: 10_000 },
       );
 
       const refreshData = refreshResponse.data?.data ?? refreshResponse.data;
